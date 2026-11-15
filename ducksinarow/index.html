@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="../images/ducksinarow/icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="../images/ducksinarow/icon.png">
+    <meta name="theme-color" content="#ffffff">
+    <title>Ducks in a Row - A Calm Boat Puzzle</title>
+    <link rel="canonical" href="https://samuraicode.com/ducksinarow/">
+    <meta name="description" content="A calm iPad puzzle: sail the rowboats out of the tangle and get every duck aboard. 100 levels, no ads, ever.">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://samuraicode.com/ducksinarow/">
+    <meta property="og:title" content="Ducks in a Row - A Calm Boat Puzzle">
+    <meta property="og:description" content="Sail the boats, seat the ducks. 100 calm puzzle levels for iPad. No ads, ever.">
+    <meta property="og:image" content="https://samuraicode.com/images/ducksinarow/screenshot-1.png">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Ducks in a Row - A Calm Boat Puzzle">
+    <meta name="twitter:description" content="Sail the boats, seat the ducks. 100 calm puzzle levels for iPad. No ads, ever.">
+    <meta name="twitter:image" content="https://samuraicode.com/images/ducksinarow/screenshot-1.png">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #ffffff;
+            min-height: 100dvh;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        :focus-visible {
+            outline: 2px solid #1a1a1a;
+            outline-offset: 3px;
+        }
+
+        .site-header {
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .site-header .container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+        }
+
+        .wordmark {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.125rem;
+            text-decoration: none;
+        }
+
+        .wordmark img {
+            display: block;
+        }
+
+        .site-nav a {
+            color: #666;
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: color 0.2s ease-out;
+        }
+
+        .site-nav a:hover {
+            color: #1a1a1a;
+        }
+
+        .app-id {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 2rem;
+        }
+
+        .app-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 18px;
+            /* Hairline so light icons don't melt into the white page. */
+            box-shadow: 0 0 0 1px rgba(0,0,0,0.06);
+        }
+
+        .app-icon img {
+            width: 100%;
+            height: 100%;
+            border-radius: inherit;
+            display: block;
+        }
+
+        .app-id p {
+            color: #666;
+            font-size: 1rem;
+            margin: 0;
+        }
+
+        .app-id strong {
+            color: #1a1a1a;
+            font-weight: 600;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 5rem 0 4rem;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            margin-bottom: 1.5rem;
+            color: #1a1a1a;
+            font-weight: 700;
+            line-height: 1.2;
+            text-wrap: balance;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            color: #666;
+            margin-bottom: 2.5rem;
+            max-width: 640px;
+            margin-left: auto;
+            margin-right: auto;
+            font-weight: 400;
+            text-wrap: pretty;
+        }
+
+        .app-store-button {
+            display: inline-block;
+            background: #000;
+            color: white;
+            padding: 16px 48px;
+            border-radius: 100px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+        }
+
+        .app-store-button:hover {
+            background: #333;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 3rem 2rem;
+        }
+
+        .features-section {
+            padding: 5rem 0;
+        }
+
+        .section-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 1.5rem;
+        }
+
+        .feature {
+            padding-top: 1.5rem;
+            border-top: 1px solid #ebebeb;
+        }
+
+        .feature h3 {
+            font-size: 1.375rem;
+            margin-bottom: 0.75rem;
+            color: #1a1a1a;
+            font-weight: 600;
+            text-wrap: balance;
+        }
+
+        .feature p {
+            color: #666;
+            line-height: 1.7;
+            font-size: 1rem;
+            text-wrap: pretty;
+        }
+
+        .screenshots {
+            text-align: center;
+            padding: 4rem 0 5rem;
+            background: #fafafa;
+            margin-top: 3rem;
+        }
+
+        .screenshots h2 {
+            font-size: 2rem;
+            margin-bottom: 3rem;
+            font-weight: 600;
+            color: #1a1a1a;
+            text-wrap: balance;
+        }
+
+        .phone-mockup {
+            display: inline-block;
+            margin: 0 1rem 2rem;
+        }
+
+        .phone-screen {
+            width: 270px;
+            height: auto;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+            background: #000;
+        }
+
+        .phone-screen.ipad {
+            width: 480px;
+            max-width: calc(100vw - 48px);
+            border-radius: 18px;
+        }
+
+        .app-store-button.soon,
+        .app-store-button.soon:hover {
+            background: #666;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .phone-screen img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .platforms {
+            text-align: center;
+            padding: 4rem 0;
+            background: #fafafa;
+            margin-top: 0;
+        }
+
+        .platforms h2 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            font-weight: 600;
+            color: #1a1a1a;
+            text-wrap: balance;
+        }
+
+        .platforms p {
+            color: #666;
+            font-size: 1.1rem;
+            text-wrap: pretty;
+            max-width: 640px;
+            margin: 0 auto;
+        }
+
+        /* Second shot at the download for anyone who scrolled the
+           screenshots — most arrivals come off a shared video and land
+           here already knowing what the app does. */
+        .platforms .app-store-button {
+            margin-top: 2.5rem;
+        }
+
+        .disclaimer {
+            text-align: center;
+            padding: 2.5rem 0;
+        }
+
+        .disclaimer p {
+            color: #999;
+            font-size: 0.95rem;
+            max-width: 640px;
+            margin: 0 auto;
+            text-wrap: pretty;
+        }
+
+        footer {
+            border-top: 1px solid #f0f0f0;
+            padding: 2rem 0;
+        }
+
+        footer .container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        footer p,
+        .footer-links a {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 24px;
+        }
+
+        .footer-links a {
+            text-decoration: none;
+            transition: color 0.2s ease-out;
+        }
+
+        .footer-links a:hover {
+            color: #1a1a1a;
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2rem;
+                margin-bottom: 1rem;
+            }
+
+            .hero p {
+                font-size: 1.1rem;
+            }
+
+            .features {
+                grid-template-columns: 1fr;
+                gap: 3rem;
+            }
+
+            .app-store-button {
+                padding: 14px 40px;
+                font-size: 1rem;
+            }
+
+            .phone-screen {
+                width: 220px;
+            }
+
+            .phone-mockup {
+                margin: 0 0.5rem 1.5rem;
+            }
+
+            .screenshots h2 {
+                font-size: 1.5rem;
+            }
+
+            .platforms h2 {
+                font-size: 1.5rem;
+            }
+        }
+
+        /* Not on the App Store yet: the button's shape, but not a link. */
+        .app-store-button.soon {
+            background: #666;
+            cursor: default;
+        }
+
+        .app-store-button.soon:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .support {
+            padding: 5rem 0;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        .support h2 {
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            font-weight: 600;
+            text-align: center;
+            text-wrap: balance;
+        }
+
+        .support h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin: 2rem 0 0.5rem;
+            text-wrap: balance;
+        }
+
+        .support p {
+            color: #666;
+            text-wrap: pretty;
+        }
+
+        .support a {
+            color: #1a1a1a;
+        }
+
+        @media (max-width: 768px) {
+            .support {
+                padding: 3rem 0;
+            }
+
+            .support h2 {
+                font-size: 1.5rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .hero {
+                padding-top: 3rem;
+            }
+
+            .features-section {
+                padding: 3rem 0;
+            }
+
+            footer .container {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <div class="container">
+            <a href="../" class="wordmark">
+                <img src="../favicon.svg" alt="" width="28" height="28">
+                SamuraiCode
+            </a>
+            <nav class="site-nav" aria-label="Main">
+                <a href="../">All apps</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="hero">
+            <div class="app-id">
+                <span class="app-icon" aria-hidden="true"><img src="../images/ducksinarow/icon.png" alt="" width="80" height="80"></span>
+                <p><strong>Ducks in a Row</strong> &middot; A calm boat puzzle for iPad. No ads, ever.</p>
+            </div>
+
+            <h1>Every Duck Needs a Seat</h1>
+            <p>Tap a rowboat to sail it out of the tangle and moor it at the dock. Ducks of the same color hop aboard, and full boats row away with a happy quack.</p>
+
+            <span class="app-store-button soon">Coming soon to the App Store</span>
+        </section>
+
+        <section class="features-section" aria-labelledby="features-title">
+            <h2 class="section-title" id="features-title">Features</h2>
+            <div class="features">
+                <div class="feature">
+                    <h3>Think Before You Tap</h3>
+                    <p>Boats sail the way they point and the dock holds five. Free the right boats in the right order, or the ducks are stuck waiting.</p>
+                </div>
+
+                <div class="feature">
+                    <h3>100 Levels, Four Seasons</h3>
+                    <p>Spring lily pads, summer sun, autumn leaves and winter snow, with more boats and trickier tangles as you go.</p>
+                </div>
+
+                <div class="feature">
+                    <h3>No Ads. Ever.</h3>
+                    <p>No ads, no purchases, no tracking, no accounts, no timers. Just a relaxing puzzle that works offline.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <section class="screenshots">
+        <div class="container">
+            <h2>Down by the Pond</h2>
+            <div class="phone-mockup">
+                <div class="phone-screen ipad">
+                    <img src="../images/ducksinarow/screenshot-1.png" alt="A spring pond: rowboats in a tangle, ducks swimming in the pool by the dock" width="1376" height="1032" loading="lazy">
+                </div>
+            </div>
+            <div class="phone-mockup">
+                <div class="phone-screen ipad">
+                    <img src="../images/ducksinarow/screenshot-2.png" alt="The level map, with finished levels marked by a duck on each lily pad" width="1376" height="1032" loading="lazy">
+                </div>
+            </div>
+            <div class="phone-mockup">
+                <div class="phone-screen ipad">
+                    <img src="../images/ducksinarow/screenshot-3.png" alt="Winter: snow on the grass and ducks boarding a boat at the dock" width="1376" height="1032" loading="lazy">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container">
+        <section class="support" id="support">
+            <h2>Support</h2>
+
+            <h3>How do I play?</h3>
+            <p>Tap a boat to sail it straight ahead to a free spot at the dock. A boat can't sail through another, so clear the way first. Ducks swim in the pool by the dock, and any of them can board a boat of their color. Fill every boat to finish the level.</p>
+
+            <h3>I'm stuck. What now?</h3>
+            <p>If the dock is full and no duck in the pool has a boat, the level ends. Tap Add a berth for one more spot at the dock, or start the level again. There are no lives, so try as often as you like.</p>
+
+            <h3>Is my progress saved?</h3>
+            <p>Yes, on your iPad. Finished levels show a duck on their lily pad, and Continue takes you to the next one. Deleting the app removes your progress.</p>
+
+            <h3>Something else?</h3>
+            <p>Email <a href="mailto:jeremy@samuraicode.com?subject=Ducks%20in%20a%20Row">jeremy@samuraicode.com</a> and we'll get back to you.</p>
+        </section>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 SamuraiCode</p>
+            <nav class="footer-links" aria-label="Footer">
+                <a href="privacy-policy.html">Privacy Policy</a>
+                <a href="#support">Support</a>
+                <a href="../">All Apps</a>
+            </nav>
+        </div>
+    </footer>
+</body>
+</html>
