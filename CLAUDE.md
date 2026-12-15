@@ -15,6 +15,8 @@ SamuraiCode multi-app portfolio website. Static HTML pages with embedded CSS, no
 - `scoreitquick/privacy-policy.html` - ScoreItQuick privacy policy
 - `fakenews/index.html` - FakeNews app landing page (parody news video maker)
 - `fakenews/privacy-policy.html` - FakeNews privacy policy
+- `fakenews/guides/` - FakeNews search guides (how-tos, idea lists). To add one: copy an existing guide, link it from `guides/index.html`, the other guides' "More guides" lists and `fakenews/index.html`, and add it to `sitemap.xml`. App Store links use `ct=guide`
+- `sitemap.xml`, `robots.txt` - list every new page in the sitemap
 - `toomanyzombies/` - Too Many Zombies landing page and privacy policy
 - `randomly/` - Randomly landing page and privacy policy
 - `recessrumble/` - Recess Rumble landing page, support and privacy policy

@@ -272,6 +272,31 @@
             margin-top: 2.5rem;
         }
 
+        .guides {
+            padding: 4rem 0 1.5rem;
+        }
+
+        .guide-links {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 0 2rem;
+        }
+
+        .guide-links a {
+            display: block;
+            padding: 1rem 0;
+            border-top: 1px solid #ebebeb;
+            font-size: 1.0625rem;
+            font-weight: 600;
+            text-decoration: none;
+            text-wrap: balance;
+        }
+
+        .guide-links a:hover {
+            text-decoration: underline;
+        }
+
         .disclaimer {
             text-align: center;
             padding: 2.5rem 0;
@@ -453,6 +478,18 @@
         </div>
     </section>
 
+    <section class="guides">
+        <div class="container">
+            <h2 class="section-title" id="guides-title">Guides</h2>
+            <ul class="guide-links" aria-labelledby="guides-title">
+                <li><a href="guides/how-to-make-a-fake-news-video.html">How to make a fake news video on iPhone</a></li>
+                <li><a href="guides/funny-fake-news-headlines.html">50 funny fake news headline ideas</a></li>
+                <li><a href="guides/breaking-news-prank-video-ideas.html">12 breaking news prank video ideas</a></li>
+                <li><a href="guides/birthday-breaking-news-video.html">How to make a breaking news birthday video</a></li>
+            </ul>
+        </div>
+    </section>
+
     <section class="disclaimer">
         <div class="container">
             <p>FakeNews is a parody app for entertainment. FNN is a fictional network, its presenters are AI-generated, and videos made with FakeNews are comedy — not news.</p>
@@ -463,6 +500,7 @@
         <div class="container">
             <p>&copy; 2026 FakeNews. This just in: it's satire.</p>
             <nav class="footer-links" aria-label="Footer">
+                <a href="guides/">Guides</a>
                 <a href="privacy-policy.html">Privacy Policy</a>
                 <a href="mailto:fakenews@samuraicode.com">Contact</a>
                 <a href="../">All Apps</a>
