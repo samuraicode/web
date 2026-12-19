@@ -20,6 +20,7 @@ SamuraiCode multi-app portfolio website. Static HTML pages with embedded CSS, no
 - `toomanyzombies/` - Too Many Zombies landing page and privacy policy
 - `randomly/` - Randomly landing page and privacy policy
 - `recessrumble/` - Recess Rumble landing page, support and privacy policy
+- `shuttershuffle/` - Shutter Shuffle landing page, support and privacy policy
 - `images/` - App screenshots and 180px app icons (`images/<app>/icon.png`, used on the homepage cards and app pages)
 - `favicon.svg`, `apple-touch-icon.png`, `site.webmanifest` - SamuraiCode icons for the homepage and main privacy policy; app pages use their app's `images/<app>/icon.png` instead
 - `_share-images/` - Templates and script for the site icons, `images/og-*.png` share images and `images/pin-*.png` Pinterest pins (`python3 _share-images/make.py`; not published, Jekyll skips `_` folders)

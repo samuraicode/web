@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="../images/shuttershuffle/icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="../images/shuttershuffle/icon.png">
+    <meta name="theme-color" content="#ffffff">
+    <title>Shutter Shuffle - Sliding Puzzles From Your Photos</title>
+    <link rel="canonical" href="https://samuraicode.com/shuttershuffle/">
+    <meta name="description" content="An iPhone sliding puzzle made from your own photos and videos. Spin the reel, solve the puzzle and the whole picture opens up. No ads, nothing to buy.">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://samuraicode.com/shuttershuffle/">
+    <meta property="og:title" content="Shutter Shuffle - Sliding Puzzles From Your Photos">
+    <meta property="og:description" content="Spin the reel and one of your own photos or videos becomes a sliding puzzle. No ads, nothing to buy.">
+    <meta property="og:image" content="https://samuraicode.com/images/shuttershuffle/screenshot-1.png">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Shutter Shuffle - Sliding Puzzles From Your Photos">
+    <meta name="twitter:description" content="Spin the reel and one of your own photos or videos becomes a sliding puzzle. No ads, nothing to buy.">
+    <meta name="twitter:image" content="https://samuraicode.com/images/shuttershuffle/screenshot-1.png">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #ffffff;
+            min-height: 100dvh;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        :focus-visible {
+            outline: 2px solid #1a1a1a;
+            outline-offset: 3px;
+        }
+
+        .site-header {
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .site-header .container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+        }
+
+        .wordmark {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.125rem;
+            text-decoration: none;
+        }
+
+        .wordmark img {
+            display: block;
+        }
+
+        .site-nav a {
+            color: #666;
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: color 0.2s ease-out;
+        }
+
+        .site-nav a:hover {
+            color: #1a1a1a;
+        }
+
+        .app-id {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 2rem;
+        }
+
+        .app-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 18px;
+            /* Hairline so light icons don't melt into the white page. */
+            box-shadow: 0 0 0 1px rgba(0,0,0,0.06);
+        }
+
+        .app-icon img {
+            width: 100%;
+            height: 100%;
+            border-radius: inherit;
+            display: block;
+        }
+
+        .app-id p {
+            color: #666;
+            font-size: 1rem;
+            margin: 0;
+        }
+
+        .app-id strong {
+            color: #1a1a1a;
+            font-weight: 600;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 5rem 0 4rem;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            margin-bottom: 1.5rem;
+            color: #1a1a1a;
+            font-weight: 700;
+            line-height: 1.2;
+            text-wrap: balance;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            color: #666;
+            margin-bottom: 2.5rem;
+            max-width: 640px;
+            margin-left: auto;
+            margin-right: auto;
+            font-weight: 400;
+            text-wrap: pretty;
+        }
+
+        .app-store-button {
+            display: inline-block;
+            background: #000;
+            color: white;
+            padding: 16px 48px;
+            border-radius: 100px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+        }
+
+        .app-store-button:hover {
+            background: #333;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 3rem 2rem;
+        }
+
+        .features-section {
+            padding: 5rem 0;
+        }
+
+        .section-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 1.5rem;
+        }
+
+        .feature {
+            padding-top: 1.5rem;
+            border-top: 1px solid #ebebeb;
+        }
+
+        .feature h3 {
+            font-size: 1.375rem;
+            margin-bottom: 0.75rem;
+            color: #1a1a1a;
+            font-weight: 600;
+            text-wrap: balance;
+        }
+
+        .feature p {
+            color: #666;
+            line-height: 1.7;
+            font-size: 1rem;
+            text-wrap: pretty;
+        }
+
+        .screenshots {
+            text-align: center;
+            padding: 4rem 0 5rem;
+            background: #fafafa;
+            margin-top: 3rem;
+        }
+
+        .screenshots h2 {
+            font-size: 2rem;
+            margin-bottom: 3rem;
+            font-weight: 600;
+            color: #1a1a1a;
+            text-wrap: balance;
+        }
+
+        .phone-mockup {
+            display: inline-block;
+            margin: 0 1rem 2rem;
+        }
+
+        .phone-screen {
+            width: 270px;
+            height: auto;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+            background: #000;
+        }
+
+        .phone-screen.ipad {
+            width: 480px;
+            max-width: calc(100vw - 48px);
+            border-radius: 18px;
+        }
+
+        .app-store-button.soon,
+        .app-store-button.soon:hover {
+            background: #666;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .phone-screen img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .platforms {
+            text-align: center;
+            padding: 4rem 0;
+            background: #fafafa;
+            margin-top: 0;
+        }
+
+        .platforms h2 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            font-weight: 600;
+            color: #1a1a1a;
+            text-wrap: balance;
+        }
+
+        .platforms p {
+            color: #666;
+            font-size: 1.1rem;
+            text-wrap: pretty;
+            max-width: 640px;
+            margin: 0 auto;
+        }
+
+        /* Second shot at the download for anyone who scrolled the
+           screenshots — most arrivals come off a shared video and land
+           here already knowing what the app does. */
+        .platforms .app-store-button {
+            margin-top: 2.5rem;
+        }
+
+        .disclaimer {
+            text-align: center;
+            padding: 2.5rem 0;
+        }
+
+        .disclaimer p {
+            color: #999;
+            font-size: 0.95rem;
+            max-width: 640px;
+            margin: 0 auto;
+            text-wrap: pretty;
+        }
+
+        footer {
+            border-top: 1px solid #f0f0f0;
+            padding: 2rem 0;
+        }
+
+        footer .container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        footer p,
+        .footer-links a {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 24px;
+        }
+
+        .footer-links a {
+            text-decoration: none;
+            transition: color 0.2s ease-out;
+        }
+
+        .footer-links a:hover {
+            color: #1a1a1a;
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2rem;
+                margin-bottom: 1rem;
+            }
+
+            .hero p {
+                font-size: 1.1rem;
+            }
+
+            .features {
+                grid-template-columns: 1fr;
+                gap: 3rem;
+            }
+
+            .app-store-button {
+                padding: 14px 40px;
+                font-size: 1rem;
+            }
+
+            .phone-screen {
+                width: 220px;
+            }
+
+            .phone-mockup {
+                margin: 0 0.5rem 1.5rem;
+            }
+
+            .screenshots h2 {
+                font-size: 1.5rem;
+            }
+
+            .platforms h2 {
+                font-size: 1.5rem;
+            }
+        }
+
+        /* Not on the App Store yet: the button's shape, but not a link. */
+        .app-store-button.soon {
+            background: #666;
+            cursor: default;
+        }
+
+        .app-store-button.soon:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .support {
+            padding: 5rem 0;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        .support h2 {
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            font-weight: 600;
+            text-align: center;
+            text-wrap: balance;
+        }
+
+        .support h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin: 2rem 0 0.5rem;
+            text-wrap: balance;
+        }
+
+        .support p {
+            color: #666;
+            text-wrap: pretty;
+        }
+
+        .support a {
+            color: #1a1a1a;
+        }
+
+        @media (max-width: 768px) {
+            .support {
+                padding: 3rem 0;
+            }
+
+            .support h2 {
+                font-size: 1.5rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .hero {
+                padding-top: 3rem;
+            }
+
+            .features-section {
+                padding: 3rem 0;
+            }
+
+            footer .container {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <div class="container">
+            <a href="../" class="wordmark">
+                <img src="../favicon.svg" alt="" width="28" height="28">
+                SamuraiCode
+            </a>
+            <nav class="site-nav" aria-label="Main">
+                <a href="../">All apps</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="hero">
+            <div class="app-id">
+                <span class="app-icon" aria-hidden="true"><img src="../images/shuttershuffle/icon.png" alt="" width="80" height="80"></span>
+                <p><strong>Shutter Shuffle</strong> &middot; A sliding puzzle for iPhone. No ads, nothing to buy.</p>
+            </div>
+
+            <h1>Every Photo Is a Puzzle</h1>
+            <p>Spin the reel and it stops on a photo or video from your own library. Slide the tiles back into place and the whole picture opens up. Videos start playing.</p>
+
+            <span class="app-store-button soon">Coming soon to the App Store</span>
+        </section>
+
+        <section class="features-section" aria-labelledby="features-title">
+            <h2 class="section-title" id="features-title">Features</h2>
+            <div class="features">
+                <div class="feature">
+                    <h3>Spin for Your Next Puzzle</h3>
+                    <p>Eight photos and videos, picked at random from your library, go on the reel. Play the one it stops on, or spin again.</p>
+                </div>
+
+                <div class="feature">
+                    <h3>Three Sizes</h3>
+                    <p>3&times;3 for a quick one, 4&times;4 for the classic, 5&times;5 when you want a fight. Every shuffle can be solved.</p>
+                </div>
+
+                <div class="feature">
+                    <h3>The Whole Picture</h3>
+                    <p>Solve it and the full photo opens up, with where and when you took it. Videos and Live Photos start playing.</p>
+                </div>
+
+                <div class="feature">
+                    <h3>Help When You Want It</h3>
+                    <p>Hold the small picture for a peek at what you're building, or turn on numbers when the picture alone is too hard.</p>
+                </div>
+
+                <div class="feature">
+                    <h3>A Trophy Room</h3>
+                    <p>Your best moves and best time for each size, and a share button to send the picture and your score to someone.</p>
+                </div>
+
+                <div class="feature">
+                    <h3>Your Photos Stay Yours</h3>
+                    <p>Photos and videos never leave your iPhone. No account, no ads, nothing to buy. Built-in pictures if you'd rather not share your library.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <section class="screenshots">
+        <div class="container">
+            <h2>Behind the Curtain</h2>
+            <div class="phone-mockup">
+                <div class="phone-screen">
+                    <img src="../images/shuttershuffle/screenshot-1.png" alt="The reel: a gold frame with a photo of two cats in its window and a Spin button below" width="552" height="1200" loading="lazy">
+                </div>
+            </div>
+            <div class="phone-mockup">
+                <div class="phone-screen">
+                    <img src="../images/shuttershuffle/screenshot-2.png" alt="A 4 by 4 puzzle of a city at sunset, part way through, with moves and time at the top" width="552" height="1200" loading="lazy">
+                </div>
+            </div>
+            <div class="phone-mockup">
+                <div class="phone-screen">
+                    <img src="../images/shuttershuffle/screenshot-3.png" alt="Solved: a photo of a Venice canal with its place and date, the score and a Share button" width="552" height="1200" loading="lazy">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container">
+        <section class="support" id="support">
+            <h2>Support</h2>
+
+            <h3>How do I play?</h3>
+            <p>Tap Spin, or swipe the reel, and tap Play this one when it stops on a picture you like. Then tap or swipe a tile toward the gap to slide it. Tiles in the same row or column as the gap move together. Put every tile back in place to finish.</p>
+
+            <h3>It's too hard. What helps?</h3>
+            <p>Hold the small picture at the top to see what you're building. Numbers puts a number on every tile so you can go by order. Or pick 3&times;3 before you spin.</p>
+
+            <h3>Which photos does it use?</h3>
+            <p>Photos, videos and Live Photos picked at random from your library. Screenshots and screen recordings are left out. If you let it see only some photos, it picks from those. Without photo access it uses built-in pictures, and you can change that any time in Settings under Privacy &amp; Security, Photos.</p>
+
+            <h3>Is my progress saved?</h3>
+            <p>Leave a puzzle and Continue brings it back, until you start another one. Your best moves and times are kept on your iPhone. Deleting the app removes them.</p>
+
+            <h3>Do my photos go anywhere?</h3>
+            <p>No. They are read on your iPhone and never uploaded. The <a href="privacy-policy.html">privacy policy</a> has the details.</p>
+
+            <h3>Something else?</h3>
+            <p>Email <a href="mailto:jeremy@samuraicode.com?subject=Shutter%20Shuffle">jeremy@samuraicode.com</a> and we'll get back to you.</p>
+        </section>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 SamuraiCode</p>
+            <nav class="footer-links" aria-label="Footer">
+                <a href="privacy-policy.html">Privacy Policy</a>
+                <a href="#support">Support</a>
+                <a href="../">All Apps</a>
+            </nav>
+        </div>
+    </footer>
+</body>
+</html>
