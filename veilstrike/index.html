@@ -1,0 +1,413 @@
+<!doctype html>
+<meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Veilstrike</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#040817;color:white;font:14px Arial,sans-serif;user-select:none;overflow:hidden}canvas,main{position:absolute;inset:0;width:100%;height:100%}#game{touch-action:none;cursor:grab}main{pointer-events:none}button{pointer-events:auto;background:#09182fce;border:1px solid #749bc550;color:#dcf6ff;height:42px;border-radius:9px;font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0 13px}button:hover{background:#203958}button:active{transform:scale(.97)}svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+header,nav,section,footer,.row{display:flex;align-items:center;gap:9px}header{padding:0 4vw;height:80px;border-bottom:1px solid #88caff21;background:#04091777}b{font-size:21px;letter-spacing:4px;font-style:italic;font-weight:1000}header svg:first-child.logo{width:42px;height:36px;fill:#70faff;stroke:none}nav{margin-left:auto}small,label,#ammo,#target{font: bold 11px monospace;letter-spacing:1.8px;color:#9ab7cf}aside,article{position:absolute;top:40%;left:4vw;width:168px}article{left:auto;right:4vw;width:137px}label{display:block;padding-bottom:13px;border-bottom:1px solid #769dbe55}.row{margin:18px 0;color:#dcecff;font-size:13px}.row svg{width:65px;height:24px;fill:#abe5ff;stroke:none}.row span{display:flex;gap:4px;margin-top:6px}i{background:#72eaff;display:inline-block;width:13px;height:4px;border-radius:1px}.dead{opacity:.42;text-decoration:line-through}#ammo{margin:12px 0;color:white;font-size:32px}#bars{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}#bars i{width:100%;height:12px}section,footer{position:absolute;left:50%;transform:translateX(-50%);flex-direction:column;text-align:center;width:100%}section{top:100px}#status{font-size:19px;letter-spacing:.3px}#target{color:#75f5ff}footer{bottom:4vh;gap:15px}footer nav{margin:auto;gap:7px}footer small{font:13px Arial;letter-spacing:.3px;color:#adc4da}#fire{height:54px;background:#ffac44;color:#201404;font-weight:900;letter-spacing:1.6px;border:none;padding:0 31px;margin:0 10px;box-shadow:0 0 32px #ff901634}#fire:hover{background:#ffca6f}#fire:disabled{background:#59667a;color:white;box-shadow:none}footer button{width:44px;padding:0;font-size:22px}footer #fire{width:auto;font-size:14px}dialog{background:#0a172d;color:#e0f3ff;border:1px solid #416584;border-radius:16px;padding:25px;width:min(400px,92vw);line-height:1.55}dialog::backdrop{background:#010618b8}h2{margin:0}strong{color:#7bf5ff}
+@media(max-width:950px),(max-height:620px){
+header{height:60px}b{font-size:15px;letter-spacing:2px}header svg:first-child.logo{width:30px}button{height:36px;padding:0 9px}header span{display:none}aside,article{top:75px;width:auto}label{border:none;padding:0;font-size:10px}.row{display:inline-flex;margin:8px 9px 0 0;flex-direction:column;gap:0}.row svg{width:49px}.row div{font-size:0}.row span{margin-top:2px}i{width:9px}#ammo{margin:4px 0;font-size:21px}#bars{display:none}section{top:145px}#status{font-size:16px}footer{bottom:3vh}footer nav{gap:5px}footer button{width:36px}#fire{margin:0 3px;padding:0 15px;height:47px}}
+@media(max-height:550px){aside,article{top:33%}section{top:65px;gap:2px}footer{bottom:5px;gap:3px}footer small{display:none}#fire{height:37px}}
+[hidden]{display:none!important}
+#history{display:flex;gap:8px;align-items:center;height:32px;color:#b9d5ec;font:12px monospace}
+#history button{font:13px Arial;width:auto;min-width:34px;height:32px;padding:0 10px}
+#history button:disabled{opacity:.4}
+#trails[aria-pressed=false]{color:#ffc479}
+footer{bottom:2.5vh;gap:10px}
+@media(max-height:550px){footer{bottom:4px;gap:4px}#history{position:fixed;bottom:0;left:calc(50% + 176px)}#history button{padding:0 5px}#count{display:none}}
+@media(max-width:420px){header{gap:5px;padding:0 10px}header nav{gap:5px}header button{padding:0 7px}b{font-size:13px}header svg:first-child.logo{width:24px}}
+#tip{min-height:32px;display:flex;align-items:center}
+#fire{min-width:144px}
+@media(max-width:950px),(max-height:620px){#fire{min-width:114px}}
+@media(max-height:550px){#tip{display:none}#history{left:auto;right:12px;gap:3px}}
+@media(max-height:550px) and (max-width:650px){#history{position:static}footer{gap:0}}
+#victory{width:min(410px,92vw);text-align:center;padding:28px 22px;border:1px solid #76faff88;background:radial-gradient(ellipse at top,#12405b,#08162c 64%);box-shadow:0 0 55px #38cff52b}
+#victory::backdrop{background:#020916ac}
+#victory svg{display:block;width:94px;height:74px;margin:0 auto 14px;color:#8ffaff;filter:drop-shadow(0 0 10px #45e7ff80)}
+#victory small{color:#88faff;letter-spacing:3px}
+#victory h2{font-size:clamp(25px,7vw,34px);letter-spacing:1px;color:white;font-style:italic;text-transform:uppercase}
+#victory p{margin:3px auto 20px;color:#bed6e7}
+#victory dl{display:flex;justify-content:space-around;border-block:1px solid #76faff33;padding:15px 0;margin:0 0 22px}
+#victory dt{font:11px monospace;letter-spacing:1px;text-transform:uppercase;color:#afc9dd}
+#victory dd{font:bold 23px monospace;margin:6px 0 0;color:white}
+#victory button{width:100%;height:45px}
+#replay{background:#ffb14c;color:#251503;font-weight:900;letter-spacing:1px;margin-bottom:9px}
+#replay:hover{background:#ffca78}
+@media(prefers-reduced-motion:no-preference){#victory[open]{animation:arrive .28s ease-out}@keyframes arrive{from{opacity:0;transform:translateY(12px)}}}
+@media(max-height:500px){#victory{padding:12px}#victory svg{display:none}#victory p,#victory dl{margin-bottom:8px}#victory dl{padding:8px 0}}
+</style>
+<canvas id="sky"></canvas><canvas id="game"></canvas>
+<main>
+<header><svg class="logo" viewBox="0 0 48 38"><path d="M0 2l19 7 5 16 5-16 19-7-24 35zM19 3l5-3 5 3-5 13z"/></svg><b>VEILSTRIKE</b>
+<nav><button id="trails"><svg viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="slash" d="M3 3L21 21"/></svg><span id="trlabel"></span></button><button id="sound" aria-label="Toggle sound"></button><button id="help" title="How to play" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 116 0c0 3-3 2-3 5m0 3h.01"/></svg><span>How to play</span></button><button id="reset" title="New game" aria-label="New game"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 118 10 8 8 0 01-7-4M4 4v6h6"/></svg><span>New game</span></button></nav></header>
+<aside><label>HOSTILE FLEET</label><div id="fleet"></div></aside>
+<article><label>ROCKETS</label><div id="ammo"></div><div id="bars"></div></article>
+<section aria-live="polite"><div id="target"></div><div id="status"></div></section>
+<footer><nav><button aria-label="Rotate left" data-turn="-1,0">←</button><button aria-label="Rotate up" data-turn="0,-1">↑</button><button id="fire"></button><button aria-label="Rotate down" data-turn="0,1">↓</button><button aria-label="Rotate right" data-turn="1,0">→</button></nav><div id="history" hidden><button id="prev" aria-label="Previous shot">❮</button><span id="count"></span><button id="next" aria-label="Next shot">❯</button><button id="review">Review shots</button></div><small id="tip">Drag to rotate &nbsp; · &nbsp; Tap a square to aim &nbsp; · &nbsp; Fire to launch</small></footer>
+</main>
+<dialog id="victory" aria-labelledby="cleared">
+<svg viewBox="0 0 100 80" aria-hidden="true"><path d="M33 10 50 2 78 16V42L50 69 22 42V16Z" fill="#0b233c"/><path d="M17 28 2 23 19 43M83 28 98 23 81 43M32 57 50 76 68 57"/><path d="M29 20 45 26 50 41 55 26 71 20 50 54Z M46 18 50 15 54 18 50 28Z" fill="#ffbc61" stroke="none"/></svg>
+<small>MISSION COMPLETE</small><h2 id="cleared">Sector cleared</h2><p>All three hostile ships destroyed.</p>
+<dl><div><dt>Shots</dt><dd id="used"></dd></div><div><dt>Accuracy</dt><dd id="accuracy"></dd></div><div><dt>Rockets left</dt><dd id="leftover"></dd></div></dl>
+<button id="replay">PLAY AGAIN</button><button id="inspectWin" autofocus>Inspect battlefield</button>
+</dialog>
+<dialog id="modal"><div id="info"></div><button id="closeBtn">Resume</button> <button id="again">New game</button></dialog>
+<script>
+const $=id=>document.getElementById(id),cv=$('game'),c=cv.getContext('2d'),pi=Math.PI,rand=Math.random
+let w,h,s,cy,ships,shots,aim,flight,end,drag,hover,fx,muted=true,audioCtx
+// Cache diffuse gas at lower resolution, then paint stars at display resolution.
+function sky(){
+ let seed=761
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const r=Float32Array.from({length:65536},random)
+ function noise(x,y){
+   let a=Math.floor(x),b=Math.floor(y),k=(a+256*b)&65535,u=x-a,v=y-b
+   u*=u*(3-2*u);v*=v*(3-2*v)
+   return (1-v)*(r[k]*(1-u)+r[k+1&65535]*u)+v*(r[k+256&65535]*(1-u)+r[k+257&65535]*u)
+ }
+ const gas=document.createElement('canvas'),scale=Math.min(.65,960/w,820/h)
+ const W=gas.width=Math.ceil(w*scale),H=gas.height=Math.ceil(h*scale)
+ const ctx=gas.getContext('2d'),im=ctx.createImageData(W,H)
+ for(let i=0;i<W*H;i++){
+   const x=i%W/W,y=Math.floor(i/W)/H,u=x*5,v=y*3.6
+   let warp=noise(u+13,v+9),n=0
+   for(let j=1;j<=128;j*=2)n+=(noise((u+warp)*j,(v+warp*.55)*j)-.5)/j**.61
+   const band=y+.57*x-.79+.1*Math.sin(7*x)+n*.19
+   const edge=(.18+3.6*(x-.5)**2)*(1-.6*Math.exp(-((x-.09)**2+(y-.5)**2)*46))
+   const dust=edge*Math.exp(-band*band*21)*Math.max(0,.65+n)
+   const thread=dust*Math.exp(-Math.abs(band+.035)*27)
+   const blue=1-x,p=i*4
+   im.data[p]=3+10*edge+ dust*(10+103*x)+thread*(30+105*x)
+   im.data[p+1]=6+6*edge+dust*(22+55*blue)+thread*100
+   im.data[p+2]=19+15*edge+dust*132+thread*137
+   im.data[p+3]=255
+ }
+ ctx.putImageData(im,0,0)
+ const bg=$('sky'),g=bg.getContext('2d')
+ bg.width=cv.width;bg.height=cv.height;g.scale(bg.width/w,bg.height/h)
+ g.drawImage(gas,0,0,w,h)
+ function glow(x,y,R,color){
+   const grad=g.createRadialGradient(x,y,0,x,y,R)
+   grad.addColorStop(0,color);grad.addColorStop(1,color.slice(0,7)+'00')
+   g.fillStyle=grad;g.fillRect(x-R,y-R,R*2,R*2)
+ }
+ for(let i=0;i<w*h/340;i++){
+   const x=random()*w,y=random()*h,b=random()**9,R=.35+b*.95
+   const col=['#a1d8ff','#fff3df','#dedbff','#68baff'][i%4]
+   g.globalAlpha=.32+random()*.65
+   if(b>.82)glow(x,y,R*5,col+'4d')
+   if(b>.96){
+     g.fillStyle=col+'99';g.fillRect(x-5,y-.35,10,.7);g.fillRect(x-.35,y-5,.7,10)
+   }
+   g.fillStyle=col;g.beginPath();g.arc(x,y,R,0,2*pi);g.fill()
+ }
+ g.globalAlpha=1
+ // A grazing light follows the limb of a dark planet.
+ function planet(x,y,R,angle,col){
+   g.save();g.translate(x,y);g.rotate(angle)
+   glow(R*.85,0,R*.93,col+'55')
+   const rim=g.createRadialGradient(0,0,0,0,0,R*1.16)
+   for(const [k,a] of [[0,'00'],[.79,'00'],[.86,'88'],[.88,'38'],[1,'00']])rim.addColorStop(k,col+a)
+   g.fillStyle=rim;g.fillRect(-R*1.2,-R*1.2,R*2.4,R*2.4)
+   const disk=g.createRadialGradient(-.44*R,0,0,-.44*R,0,1.44*R)
+   for(const [k,t] of [[0,'#020411'],[.81,'#060a1c'],[.94,'#13264b'],[.988,col],[1,'#efffff']])disk.addColorStop(k,t)
+   g.fillStyle=disk;g.beginPath();g.arc(0,0,R,0,2*pi);g.fill();g.restore()
+ }
+ const size=Math.min(w,h)
+ planet(.026*w,h*.95,size*.235,-.79,'#55baff')
+ planet(.83*w,h*.28,size*.032,2.62,'#cb94ff')
+}
+function resize(){w=innerWidth;h=innerHeight;let d=Math.min(devicePixelRatio,2);cv.width=w*d;cv.height=h*d;c.setTransform(cv.width/w,0,0,cv.height/h,0,0);c.lineJoin="round";c.lineCap="round";let small=w<=950||h<=620,top=h<=550?100:small?195:150,bt=h<=550?(w<=650?80:50):120;cy=(top+h-bt)/2;s=Math.min(small?(w-22)/8.67:Math.min(w*.075,(w*.92-356)/8.67),(h-top-bt)/8.9);sky()}
+const plus=(a,b,k=1)=>a.map((x,i)=>x+k*b[i]),dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0),unit=i=>[0,1,2].map(j=>+(i===j)),coords=(a,k,u,v)=>{let q=[];q[a]=k;q[(a+1)%3]=u;q[(a+2)%3]=v;return q}
+let hiddenTrails=false,review=-1,wake=null
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+const trails=$('trails')
+function historyUI(){
+ const active=review>=0
+ $('history').hidden=!shots.length||!!flight
+ $('tip').hidden=!$('history').hidden
+ $('review').textContent=active?'Done':'Review shots'
+ $('prev').disabled=review===0
+ $('next').disabled=!active||review>=shots.length-1
+ $('count').textContent=active?(review+1)+' / '+shots.length:shots.length+(shots.length===1?' shot':' shots')
+ trails.setAttribute('aria-pressed',String(!hiddenTrails))
+ trails.title=hiddenTrails?'Show trails':'Hide trails'
+ trails.setAttribute('aria-label',trails.title)
+ $('slash').style.display=hiddenTrails?'':'none'
+ $('trlabel').textContent=hiddenTrails?'Show trails':'Hide trails'
+ if(active){
+   let x=shots[review]
+   $('target').textContent='SHOT '+(review+1)+'  /  '+address(x.q)
+   $('status').textContent=x.result
+ }else{
+   $('target').textContent=end?'MISSION REPORT':address(aim)
+   $('status').textContent=$('status').dataset.last
+ }
+}
+function address(q){return ['WEST','EAST','BOTTOM','TOP','REAR','FRONT'][q.a*2+ +(q.k>0)]+'  /  '+'ABCDE'[q.u+2]+(3-q.v)}
+function inspect(i){
+ review=i;hover=null;update()
+ if(i>=0){$('fire').disabled=true;$('fire').textContent='REVIEW'}
+}
+$('prev').onclick=()=>inspect(review<0?shots.length-1:review-1)
+$('next').onclick=()=>inspect(review+1)
+$('review').onclick=()=>inspect(review<0?shots.length-1:-1)
+trails.onclick=()=>{hiddenTrails=!hiddenTrails;inspect(-1)}
+function light(p,r,color,alpha){
+ let [x,y]=P(p),g=c.createRadialGradient(x,y,0,x,y,r)
+ g.addColorStop(0,color);g.addColorStop(1,color+'00')
+ c.save();c.globalAlpha=alpha;c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);c.restore()
+}
+// A soft noise texture lets the flash reveal uneven pockets of gas.
+const mist=document.createElement('canvas')
+mist.width=mist.height=192
+{
+ let g=mist.getContext('2d'),im=g.createImageData(192,192)
+ for(let i=0;i<192*192;i++){
+  let x=(i%192-96)/96,y=((i/192|0)-96)/96,n=0
+  for(let j=2;j<=32;j*=2)n+=Math.sin(x*j*4+Math.sin(y*j*3))*Math.cos(y*j*3+x*j)/Math.sqrt(j)
+  im.data.set([255,105+50*n,48,Math.max(0,1-Math.hypot(x,y))**1.6*(128+120*n)],i*4)
+ }
+ g.putImageData(im,0,0)
+}
+function plume(t,x,l,fade){
+ let p=plus(x.start,x.dir,l)
+ c.save();c.globalCompositeOperation='lighter'
+ if(!reduce)for(let i=0;i<23;i++){
+   let u=i/23,q=plus(p,x.dir,-u*2.05),r=s*(.12+u*.25)
+   light(q,r,i<6?'#ffb352':'#ff4c12',fade*(1-u)**2*.36)
+   c.globalAlpha=fade*(1-u)**2
+   path([q,plus(q,x.dir,-.10)],i<7?'#fff4bf':'#ff8c32',Math.max(1,s*.065*(1-u)))
+   let [a,b]=P(q),phase=i*7+t*.012
+   c.fillStyle='#ffb765';c.fillRect(a+s*u*.17*Math.sin(phase),b+s*u*.17*Math.cos(phase),1.6,1.6)
+ }
+ c.globalAlpha=1
+ if(x===flight){
+  light(p,s*.42,'#ffb54a',.78)
+  path([plus(p,x.dir,-.27),p],'#fff9cf',s*.09)
+  orb(p,s*.073,'white')
+ }
+ c.restore()
+}
+function burst(t){
+ let u=(t-fx.time)/920,p=fx.p
+ if(u>=1){fx=null;return}
+ let [x,y]=P(p),r=s*(1+Math.sqrt(u)*1.8)
+ c.save();c.globalCompositeOperation='lighter'
+ if(!reduce){
+  c.globalAlpha=(1-u)**2
+  c.drawImage(mist,x-r,y-r,2*r,2*r)
+  light(p,s*(.75+u),'#ff711b',.9*(1-u)**3)
+  light(p,s*.48,'#ffffca',(1-u)**8)
+  for(let i=0;i<34;i++){
+   let a=i*2.4,v=(.45+i%9*.15),d=[Math.cos(a)*v,Math.sin(a)*v,Math.cos(i*17)*v*.7]
+   let k=1-(1-u)**3
+   path([plus(p,d,k*.89),plus(p,d,k)],i%3?'#ff993c':'#fff9ce',1.5)
+  }
+ }else light(p,s*.6,'#ff8133',.6*(1-u))
+ c.restore()
+}
+function drawShot(x){
+ let p=plus(x.start,x.dir,x.len),col=x.cell?'#ff7952':x.near?'#ffc148':'#82dfff'
+ if(review>=0){
+  if(x!==shots[review])return
+  c.save();c.shadowBlur=9;c.shadowColor=col
+  path([x.start,p],col,2);path(quad(x.q),col,1,col+'33')
+  orb(x.start,s*.075,'white');orb(p,s*.075,col);c.restore()
+ }else if(!hiddenTrails)path([x.start,p],col+(x.cell?'97':x.near?'cf':'a6'),x.near&&!x.cell?1.7:1.35)
+}
+
+let winTime=null
+const victory=$('victory')
+$('replay').onclick=()=>{victory.close();fresh()}
+$('inspectWin').onclick=()=>victory.close()
+function celebrate(t){
+ const age=t-winTime
+ if(!reduce){
+  c.save()
+  c.shadowBlur=12;c.shadowColor='#51ffe6'
+  ships.forEach((ship,i)=>{
+   const f=Math.min(1,Math.max(0,(age-120-i*155)/360))
+   if(!f)return
+   const start=ship[0].p,last=ship.at(-1).p
+   path([start,plus(start,plus(last,start,-1),f)],'#8ffff1',3)
+   for(const o of ship)orb(o.p,s*.18*f,'#abfff4')
+  })
+  c.restore()
+ }
+ if(age<(reduce?400:1340)||$('modal').open)return
+ if(review>=0)inspect(-1)
+ winTime=null
+ update()
+ $('used').textContent=shots.length
+ $('accuracy').textContent=Math.round(100*shots.filter(x=>x.cell).length/shots.length)+'%'
+ $('leftover').textContent=30-shots.length
+ victory.showModal()
+ if(!muted){
+  const a=audioCtx
+  ;[392,493.88,587.33,784].forEach((freq,i)=>{
+   const o=a.createOscillator(),gain=a.createGain(),at=a.currentTime+i*.11
+   o.frequency.value=freq;gain.gain.setValueAtTime(0,at)
+   gain.gain.linearRampToValueAtTime(.085,at+.025)
+   gain.gain.exponentialRampToValueAtTime(.001,at+.72)
+   o.connect(gain).connect(a.destination);o.start(at);o.stop(at+.73)
+  })
+ }
+}
+function fresh(){
+winTime=null
+review=-1;wake=null;hiddenTrails=false
+ships=[];shots=[];flight=end=fx=hover=null;resetView();aim={a:2,k:1,u:0,v:0}
+for(let n of [4,3,2]){let cells;do{let a=Math.floor(rand()*3),start=Math.floor(rand()*(6-n))-2,q=coords(a,start,Math.floor(rand()*5)-2,Math.floor(rand()*5)-2);cells=Array.from({length:n},(_,i)=>({p:plus(q,unit(a),i),hit:false}))}while(cells.some(o=>ships.flat().some(b=>plus(o.p,b.p,-1).every(x=>Math.abs(x)<=1))));ships.push(cells)}
+update('Destroy all three ships')
+bootStart=reduce?null:performance.now()
+if(!reduce){$('target').textContent='TARGETING COMPUTER';$('status').textContent='Building targeting grid…'}
+}
+function trace({a,k,u,v}){let dir=unit(a).map(x=>-k*x),start=coords(a,k*2.5,u,v),near=false
+for(let i=0;i<5;i++){let p=plus(start,dir,i+.5);for(let ship of ships)for(let cell of ship)if(!cell.hit){let d=plus(cell.p,p,-1),l=dot(d,d);if(!l)return {start,dir,len:i+.5,cell,ship};if(l===1)near=true}}
+return {start,dir,len:5,near}}
+function clearLine(q){return shots.some(x=>!x.cell&&x.q.a===q.a&&x.q.u===q.u&&x.q.v===q.v)}
+const names=['Carrier','Frigate','Scout']
+function update(msg){
+if(msg)$('status').dataset.last=msg
+historyUI()
+$('fleet').innerHTML=ships.map((ship,i)=>'<div class="row '+(ship.every(o=>o.hit)?'dead':'')+'"><svg viewBox="0 0 70 26"><path d="'+['M1 3h29l10 5h15l14 5-14 5H40l-10 5H1l6-7H2v-6h5zM12 6v3h15V6zM12 17v3h15v-3z','M7 1l31 8h14l14 4-14 4H38L7 25l10-9H9v-6h8z','M15 1l17 7 8-2 19 7-19 7-8-2-17 7 10-12z'][i]+'" fill-rule="evenodd"/></svg><div>'+names[i]+'<span>'+ship.map(o=>'<i style="background:'+(o.hit?'#ff7249':'')+'"></i>').join('')+'</span></div></div>').join('')
+let left=30-shots.length-(flight?1:0)
+$('ammo').innerHTML=left+' <small>/ 30</small>';$('bars').innerHTML='<i></i>'.repeat(left)+'<i style="opacity:.15"></i>'.repeat(30-left)
+$('fire').disabled=winTime!==null||!!flight||!end&&clearLine(aim);$('fire').innerHTML=winTime!==null?'VICTORY':end?'PLAY AGAIN':flight?'IN FLIGHT':clearLine(aim)?'CLEARED':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/></svg> FIRE'}
+function tone(f,t){if(muted)return;let a=audioCtx,o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*.18,a.currentTime+t);g.gain.value=.16;g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+t)}
+function fire(){finishBoot();if(review>=0)return;if(end)return fresh();if(flight||clearLine(aim))return;review=-1;wake=null;flight={...trace(aim),q:aim,time:performance.now()};tone(850,.5);update('Rocket inbound')}
+function land(t){let x=flight;flight=null;shots.push(x);let msg=x.near?'Near miss · ship alongside trail':'Miss · corridor clear'
+if(x.cell){x.cell.hit=true;fx={p:x.cell.p,time:t};tone(185,.65);msg=x.ship.every(o=>o.hit)?names[ships.indexOf(x.ship)]+' destroyed':'Hit · depth '+(x.len+.5)+' of 5'}
+x.result=msg;wake={x,time:t};if(ships.flat().every(o=>o.hit)){winTime=t;end='Sector cleared · '+shots.length+' shots'}
+else if(shots.length>=30)end='Out of rockets · fleet revealed'
+update(end||msg)}
+let X,Y,Z
+function P(p){return [w/2+s*dot(p,X),cy+s*dot(p,Y)]}
+function path(points,color,width=1,fill){c.beginPath();points.forEach(p=>c.lineTo(...P(p)));if(fill){c.closePath();c.fillStyle=fill;c.fill()}c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+function orb(p,r,col){c.beginPath();c.arc(...P(p),r,0,2*pi);c.fillStyle=col;c.fill()}
+function quad({a,k,u,v},r=.5){return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>coords(a,k*2.5,u+i*r,v+j*r))}
+let bootStart=null
+function finishBoot(){
+ if(bootStart===null)return
+ bootStart=null;resetView();historyUI()
+}
+function assemble(ms){
+ const ramp=(start,duration)=>Math.min(1,Math.max(0,(ms-start)/duration))
+ const sweep=ramp(360,1070),height=5*sweep-2.5
+ const spread=2.5*(1-(1-ramp(0,360))**3)
+ const fade=1-ramp(1430,380)
+ resetView((1-ramp(0,1810))**3)
+ c.save()
+ c.globalAlpha=fade
+ // The scanner leaves a lattice behind as it crosses each layer.
+ for(let j=0;j<=5*sweep;j++){
+   const y=j-2.5,at=(x,z)=>[x,y,z]
+   for(let i=0;i<=5;i++){
+     const a=(i/2.5-1)*spread
+     const color=i===0||i===5?'#8cefffcc':'#63ceff54'
+     path([at(a,-spread),at(a,spread)],color)
+     path([at(-spread,a),at(spread,a)],color)
+     if(sweep>0)for(let k=0;k<=5;k++)orb(at(a,k-2.5),1.2,'#b6faff')
+   }
+ }
+ for(let i=0;i<=5;i++)for(let j=0;j<=5;j++){
+   const x=i-2.5,z=j-2.5
+   if(sweep>0)path([[x,-2.5,z],[x,height,z]],Math.abs(x*z)===6.25?'#bcffff':'#66dfff40')
+ }
+ const plane=quad({a:1,k:height/2.5,u:0,v:0},spread)
+ c.shadowColor='#33deff';c.shadowBlur=14
+ path(plane,'#deffff',2,'#3adaff44')
+ for(const p of plane)orb(p,2.6,'white')
+ c.restore()
+ light([0,height,0],s*2.4,'#28dfff',fade*.32)
+}
+function resetView(offset=0){
+const yaw=-.625+.96*offset,pitch=.47+.36*offset
+let b=Math.sin(yaw),d=Math.cos(yaw),e=Math.sin(pitch),f=Math.cos(pitch)
+X=[d,0,b];Y=[-b*e,-f,d*e];Z=[-b*f,e,d*f]
+}
+function frame(t){
+c.clearRect(0,0,w,h)
+let opacity=1
+if(bootStart!==null){
+ const elapsed=t-bootStart
+ if(elapsed>=1810)finishBoot()
+ else{
+   assemble(Math.max(0,elapsed))
+   opacity=Math.max(0,(elapsed-1430)/380)
+   if(!opacity)return requestAnimationFrame(frame)
+ }
+}
+for(let front of [false,true]){
+for(let a=0;a<3;a++){
+let k=(Z[a]<0?-1:1)*(front?1:-1),q={a,k,u:0,v:0},at=(u,v)=>coords(a,k*2.5,u,v)
+const facing=Math.abs(Z[a])
+if(facing<1e-8)continue
+c.save()
+c.globalAlpha=opacity*Math.min(1,facing*s/5)
+let col=front?'#7eeaff88':'#6faedf25'
+path(quad(q,2.5),front?'#a0f6ff':'#70dfff45',front?1.7:1,front?['#0c8cbb30','#4adfff36','#0865a627'][a]:'#0717326b')
+for(let i=-1.5;i<2;i++){path([at(i,-2.5),at(i,2.5)],col);path([at(-2.5,i),at(2.5,i)],col)}
+if(front){for(let i=-2.5;i<=2.5;i++)for(let j=-2.5;j<=2.5;j++)orb(at(i,j),1.35,'#cbffff')
+for(let x of shots)if(review<0&&!hiddenTrails&&x.q.a===a&&(!x.cell||x.q.k===k))orb(at(x.q.u,x.q.v),s*.058,x.cell?'#ff7950':x.near?'#ffc460':'#8adfff')
+if(review<0&&hover&&hover.a===a&&hover.k===k&&!end)path(quad(hover),'#fff',1,'#ffffff28')
+}
+c.restore()
+}
+if(!front){
+for(let x of shots)drawShot(x)
+for(let ship of ships)for(let o of ship)if(o.hit||end){c.shadowBlur=16;c.shadowColor='#ff4617';orb(o.p,s*.17,o.hit?'#ff5520':'#ffbb44');orb(o.p,s*.08,'white');c.shadowBlur=0}
+}}
+if(!end&&!flight&&review<0){
+c.save();c.globalAlpha=opacity*opacity
+let {start,dir}=trace(aim),col=clearLine(aim)?'#a1bace':'#ffb34e'
+c.setLineDash([5,6]);path([start,plus(start,dir,5)],col,1.6);c.setLineDash([])
+c.shadowBlur=13;c.shadowColor=col;path(quad(aim),col,2.5,col+'47');orb(start,s*.075,'#fff');c.restore()
+}
+if(flight){
+ let x=flight,l=(t-x.time)/145-1.7,limit=x.len+(x.cell?0:1.4)
+ plume(t,x,Math.min(l,limit),1)
+ if(l>=limit)land(t)
+}
+if(wake){
+ let u=(t-wake.time)/320,x=wake.x
+ if(u>=1)wake=null
+ else plume(t,x,x.len+(x.cell?0:1.4+u*2),(1-u)**2)
+}
+if(fx)burst(t)
+if(winTime!==null)celebrate(t)
+requestAnimationFrame(frame)}
+function pick(ev){let x=(ev.clientX-w/2)/s,y=(ev.clientY-cy)/s,p=plus(X.map(i=>i*x),Y,y)
+for(let a=0;a<3;a++){
+ if(Math.abs(Z[a])<1e-8)continue
+ let k=Math.sign(Z[a]),q=plus(p,Z,(2.5*k-p[a])/Z[a]);if(q.every(i=>Math.abs(i)<=2.500001))return {a,k,u:0+Math.min(2,Math.max(-2,Math.round(q[(a+1)%3]))),v:0+Math.min(2,Math.max(-2,Math.round(q[(a+2)%3])))}}}
+// Rotate in the plane of the drag and the viewing direction.
+// Screen axes stay responsive through both poles, even upside down.
+function turn(dx,dy){
+ finishBoot()
+ const angle=Math.hypot(dx,dy)
+ if(!angle)return
+ const u=dx/angle,v=dy/angle
+ const along=X.map((x,i)=>u*x+v*Y[i])
+ const change=along.map((x,i)=>(Math.cos(angle)-1)*x+Math.sin(angle)*Z[i])
+ const normalize=a=>{const n=Math.hypot(...a);return a.map(t=>t/n)}
+ X=normalize(plus(X,change,u))
+ const y=plus(Y,change,v)
+ Y=normalize(plus(y,X,-dot(X,y)))
+ // Canvas y increases downwards, so the view direction is Y cross X.
+ Z=Y.map((_,i)=>Y[(i+1)%3]*X[(i+2)%3]-Y[(i+2)%3]*X[(i+1)%3])
+ hover=null
+}
+cv.onpointerdown=e=>{if(!e.isPrimary)return;finishBoot();cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,false]}
+cv.onpointermove=e=>{if(!e.isPrimary)return;if(bootStart!==null)return;if(!drag){hover=pick(e);return}let x=e.clientX-drag[0],y=e.clientY-drag[1];if(drag[2]||Math.hypot(x,y)>5){turn(x*.01,y*.01);drag=[e.clientX,e.clientY,true]}}
+cv.onpointerup=e=>{if(!e.isPrimary)return;if(drag&&!drag[2]&&!flight&&!end){let q=pick(e);if(q){review=-1;aim=q;update(clearLine(q)?'Already clear · choose another column':'Column locked')}}drag=hover=null}
+cv.onpointercancel=e=>{if(e.isPrimary)drag=null};cv.onpointerleave=()=>hover=null
+document.querySelectorAll('[data-turn]').forEach(el=>el.onclick=()=>turn(...el.dataset.turn.split(',').map(i=>i*pi/4)))
+$('fire').onclick=fire
+function soundIcon(){$('sound').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z '+(muted?'M16 10l5 5m0-5-5 5':'M16 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>'}
+$('sound').onclick=()=>{audioCtx??=new AudioContext();audioCtx.resume();muted=!muted;soundIcon();tone(700,.25)}
+let modal=$('modal')
+function show(restart){finishBoot();$('info').innerHTML=restart?'<h2>Start a new game?</h2><p>Your current shots will be lost.</p>':'<h2>How to play</h2><p>Destroy all 9 hull sections with 30 rockets. Each ship lies in a straight line along one axis. Ships never touch, even diagonally.</p><p>Drag the cube to see any of its six faces. Tap a square to aim, then press Fire. The dotted line shows the flight path.</p><p>Use the eye to toggle trails. Review shots isolates one path at a time. Rotate to inspect it, then tap Done or aim again.</p><p><strong>Blue trail</strong> · No intact hull in or directly beside this line.</p><p style="color:#ffbe58">Amber trail · At least one intact section was one square sideways from this line when you fired.</p><p style="color:#ff8665">Red hit · The rocket stopped here. Fire again to shoot through the wreckage, or try neighboring squares.</p>';$('again').hidden=!restart;$('again').style.display=restart?'inline-flex':'none';modal.showModal()}
+$('help').onclick=()=>show(false);$('reset').onclick=()=>show(true);$('closeBtn').onclick=()=>modal.close();$('again').onclick=()=>{modal.close();fresh()}
+onresize=resize;resize();soundIcon();fresh();requestAnimationFrame(frame)
+</script>
