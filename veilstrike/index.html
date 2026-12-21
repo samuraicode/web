@@ -30,6 +30,10 @@ footer{bottom:2.5vh;gap:10px}
 #victory{width:min(410px,92vw);text-align:center;padding:28px 22px;border:1px solid #76faff88;background:radial-gradient(ellipse at top,#12405b,#08162c 64%);box-shadow:0 0 55px #38cff52b}
 #victory::backdrop{background:#020916ac}
 #victory svg{display:block;width:94px;height:74px;margin:0 auto 14px;color:#8ffaff;filter:drop-shadow(0 0 10px #45e7ff80)}
+#victory.defeat{background:radial-gradient(ellipse at top,#55232d,#0b1429 68%);border-color:#ff876e99;box-shadow:0 0 55px #fa3e162b}
+#victory.defeat small{color:#ffac91}
+#victory.defeat svg{color:#ff9273;filter:drop-shadow(0 0 10px #ff603980)}
+#victory.defeat .crest,#victory:not(.defeat) .fracture{display:none}
 #victory small{color:#88faff;letter-spacing:3px}
 #victory h2{font-size:clamp(25px,7vw,34px);letter-spacing:1px;color:white;font-style:italic;text-transform:uppercase}
 #victory p{margin:3px auto 20px;color:#bed6e7}
@@ -225,7 +229,10 @@ footer button[data-turn] svg{width:27px;height:27px;stroke-width:2}
 <form method="dialog"><button autofocus>Close</button></form>
 </dialog>
 <dialog id="victory" aria-labelledby="cleared">
-<svg viewBox="0 0 100 80" aria-hidden="true"><path d="M33 10 50 2 78 16V42L50 69 22 42V16Z" fill="#0b233c"/><path d="M17 28 2 23 19 43M83 28 98 23 81 43M32 57 50 76 68 57"/><path d="M29 20 45 26 50 41 55 26 71 20 50 54Z M46 18 50 15 54 18 50 28Z" fill="#ffbc61" stroke="none"/></svg>
+<svg class="fracture" viewBox="0 0 100 80" aria-hidden="true">
+<path fill="#401e2b" d="M48 4 20 17v25l21 21 12-22-13-3 13-17zM56 7 81 18v25L49 73l13-36-12-3 11-13z"/>
+<path fill="#ff926a" stroke="none" d="m7 29 9 4 1 10zM91 28l-6 6v10zM24 58l8 8-7 2zM77 56l-5 12 10-7z"/></svg>
+<svg class="crest" viewBox="0 0 100 80" aria-hidden="true"><path d="M33 10 50 2 78 16V42L50 69 22 42V16Z" fill="#0b233c"/><path d="M17 28 2 23 19 43M83 28 98 23 81 43M32 57 50 76 68 57"/><path d="M29 20 45 26 50 41 55 26 71 20 50 54Z M46 18 50 15 54 18 50 28Z" fill="#ffbc61" stroke="none"/></svg>
 <small>MISSION COMPLETE</small><h2 id="cleared">Sector cleared</h2><p>All three hostile ships destroyed.</p>
 <dl><div><dt>Shots</dt><dd id="used"></dd></div><div><dt>Accuracy</dt><dd id="accuracy"></dd></div><div><dt id="reportLabel">Rockets left</dt><dd id="leftover"></dd></div></dl>
 <button id="replay">PLAY AGAIN</button><button id="inspectWin" autofocus>Inspect battlefield</button>
@@ -405,13 +412,69 @@ function drawShot(x){
  }else if(!hiddenTrails)path([x.start,p],col+(x.cell?'97':x.near?'cf':'a6'),x.near&&!x.cell?1.7:1.35)
 }
 
-let winTime=null
+// Build a translucent hull along the line of confirmed hits. A tapered
+// bow and a gap at either end keep neighboring wrecks visually distinct.
+function drawWreck(ship){
+ if(review>=0||!ship.every(cell=>cell.hit))return
+ const start=ship[0].p,last=ship.at(-1).p
+ const axis=start.findIndex((n,i)=>n!==last[i])
+ if(axis<0)return
+ const sign=Math.sign(last[axis]-start[axis])
+ const length=ship.length-1
+ const rings=[[-.31,.16],[.05,.29],[length-.18,.26],[length+.36,.04]].map(([d,r])=>
+   Array.from({length:6},(_,i)=>{
+     const a=i*pi/3
+     return plus(start,coords(axis,sign*d,r*Math.cos(a),r*Math.sin(a)))
+   }))
+ c.save()
+ c.shadowBlur=6
+ c.shadowColor='#8eefff'
+ for(const ring of rings)path([...ring,ring[0]],'#b5faff69',1,'#92dfff0b')
+ for(let i=0;i<6;i++){
+   const edge=rings.map(r=>r[i])
+   const adjacent=rings.map(r=>r[(i+1)%6]).reverse()
+   path([...edge,...adjacent],'transparent',1,'#a9edff12')
+   path(edge,'#cbfaff99',1.15)
+ }
+ c.restore()
+}
+function defeatWave(age){
+ const fleet=duel?duel.fleet:ships
+ c.save()
+ const radius=Math.hypot(w,h)/2
+ const haze=c.createRadialGradient(w/2,h/2,0,w/2,h/2,radius)
+ haze.addColorStop(0,'#ff442200')
+ haze.addColorStop(1,'#db281c')
+ c.globalAlpha=.32*Math.sin(pi*Math.min(1,age/2500))
+ c.fillStyle=haze;c.fillRect(0,0,w,h)
+ fleet.forEach((ship,i)=>{
+   const progress=Math.min(1,Math.max(0,(age-i*250)/1150))
+   if(!progress)return
+   const p=plus(ship[0].p,plus(ship.at(-1).p,ship[0].p,-1),.5)
+   const [x,y]=P(p)
+   c.globalAlpha=(1-progress)**2
+   c.strokeStyle='#ff9370';c.lineWidth=2
+   c.beginPath();c.arc(x,y,s*(.12+2.4*progress),0,2*pi);c.stroke()
+   for(let j=0;j<18;j++){
+     const a=j*2.4+i,r=s*(.65+(j%7)*.28)
+     const dx=Math.cos(a)*r,dy=Math.sin(a)*r
+     c.beginPath()
+     c.moveTo(x+dx*progress,y+dy*progress)
+     c.lineTo(x+dx*(progress+.08),y+dy*(progress+.08))
+     c.stroke()
+   }
+ })
+ c.restore()
+}
+
+let finishTime=null
 const victory=$('victory')
 $('replay').onclick=()=>{victory.close();rematch()}
 $('inspectWin').onclick=()=>{victory.close();saveRound()}
-function celebrate(t){
- const age=t-winTime
- if(!reduce){
+function finishSequence(t){
+ const age=Math.max(0,t-finishTime)
+ if(!reduce&&remaining(ships))defeatWave(age)
+ else if(!reduce){
   c.save()
   c.shadowBlur=12;c.shadowColor='#51ffe6'
   ships.forEach((ship,i)=>{
@@ -423,21 +486,27 @@ function celebrate(t){
   })
   c.restore()
  }
- if(age<(reduce?400:1340)||$('modal').open||$('records').open||$('dock').open)return
+ if(age<(reduce?600:3000)||$('modal').open||$('records').open||$('dock').open)return
  if(review>=0)inspect(-1)
- winTime=null
+ finishTime=null
  showReport()
 }
 function showReport(){
+ const lost=remaining(ships)>0
+ victory.classList.toggle('defeat',lost)
+ victory.querySelector('small').textContent=lost?'MISSION FAILED':'MISSION COMPLETE'
+ $('cleared').textContent=lost?(duel?'Fleet lost':'Out of rockets'):'Sector cleared'
+ victory.querySelector('p').textContent=lost?(duel?'The computer destroyed your fleet.':'Your final rocket is spent.'):'All three hostile ships destroyed.'
  victory.showModal()
  update()
  $('used').textContent=shots.length
  $('accuracy').textContent=Math.round(100*shots.filter(x=>x.cell).length/shots.length)+'%'
- $('reportLabel').textContent=duel?'Hull left':'Rockets left'
- $('leftover').textContent=duel?remaining(duel.fleet):30-shots.length
+ $('reportLabel').textContent=lost?'Enemy hull left':duel?'Hull left':'Rockets left'
+ $('leftover').textContent=lost?remaining(ships):duel?remaining(duel.fleet):30-shots.length
  if(!muted){
   const a=audioCtx
-  ;[392,493.88,587.33,784].forEach((freq,i)=>{
+  const notes=lost?[330,277,220,147]:[392,493.88,587.33,784]
+  notes.forEach((freq,i)=>{
    const o=a.createOscillator(),gain=a.createGain(),at=a.currentTime+i*.11
    o.frequency.value=freq;gain.gain.setValueAtTime(0,at)
    gain.gain.linearRampToValueAtTime(.085,at+.025)
@@ -535,7 +604,7 @@ const sessionRounds=new Map()
 function modeVsComputer(active){
  saveKey=active?duelKey:'veilstrike.round.v1'
  duel=null
- flight=fx=wake=drag=hover=winTime=bootStart=null
+ flight=fx=wake=drag=hover=finishTime=bootStart=null
  try{localStorage.setItem(modeKey,active?'computer':'solo')}catch{}
 }
 function storedRound(){
@@ -683,6 +752,7 @@ function computerTurn(t){
    duel.rocket=duel.next=null
    const shot=incomingShot(x.q)
    if(shot.cell){fx={p:shot.cell.p,time:t};tone(145,.6)}
+   if(end)finishTime=t
    // Stay on the defense board until the player chooses Attack view.
    recordResult()
    update(end||shots.at(-1).result)
@@ -692,7 +762,7 @@ const soloTip=$('tip').textContent
 function duelUI(){
  const defense=duel?.defense
  $('openDock').hidden=!duel
- $('openDock').disabled=!!flight||busy()||winTime!==null
+ $('openDock').disabled=!!flight||busy()||finishTime!==null
  const label=defense?'Attack view':'Your fleet'
  $('openDock').querySelector('span').textContent=label
  $('openDock').title=label
@@ -735,7 +805,7 @@ function saveRound(){
      fleet:ships.map(ship=>ship.map(cell=>cell.p)),
      targets:shots.map(x=>x.q),pending:!!flight,aim,view:[X,Y,Z],
      hiddenTrails,review,status:$('status').dataset.last,
-     report:winTime!==null||victory.open
+     report:finishTime!==null||victory.open
    })
    sessionRounds.set(saveKey,snapshot)
    localStorage.setItem(saveKey,snapshot)
@@ -793,7 +863,7 @@ function restoreRound(){
    recorded=!!end&&data.recorded===true
    recordResult()
    update(data.status)
-   if(data.report&&end&&ships.flat().every(o=>o.hit))showReport()
+   if(data.report&&end)showReport()
    return true
  }catch{return false}
 }
@@ -819,7 +889,7 @@ function placeFleet(){
 }
 function fresh(){
 roundId=Date.now()+'-'+rand();recorded=false
-bootStart=null;winTime=null
+bootStart=null;finishTime=null
 review=-1;wake=null;hiddenTrails=false
 ships=placeFleet();shots=[];flight=end=fx=hover=null;resetView();aim={a:2,k:1,u:0,v:0}
 update(duel?'Your turn · Destroy the computer fleet':'Destroy all three ships')
@@ -837,14 +907,20 @@ historyUI()
 $('fleet').innerHTML=(duel?.defense?duel.fleet:ships).map((ship,i)=>'<div class="row '+(ship.every(o=>o.hit)?'dead':'')+'"><svg viewBox="0 0 70 26"><path d="'+['M1 3h29l10 5h15l14 5-14 5H40l-10 5H1l6-7H2v-6h5zM12 6v3h15V6zM12 17v3h15v-3z','M7 1l31 8h14l14 4-14 4H38L7 25l10-9H9v-6h8z','M15 1l17 7 8-2 19 7-19 7-8-2-17 7 10-12z'][i]+'" fill-rule="evenodd"/></svg><div>'+names[i]+'<span>'+ship.map(o=>'<i style="background:'+(o.hit?'#ff7249':'')+'"></i>').join('')+'</span></div></div>').join('')
 let left=Math.max(0,30-shots.length-(flight?1:0))
 $('ammo').innerHTML=left+' <small>/ 30</small>';$('bars').innerHTML='<i></i>'.repeat(left)+'<i style="opacity:.15"></i>'.repeat(30-left)
-$('fire').disabled=winTime!==null||!!flight||!end&&clearLine(aim);$('fire').innerHTML=winTime!==null?'VICTORY':end?'PLAY AGAIN':flight?'IN FLIGHT':clearLine(aim)?'CLEARED':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/></svg> FIRE'
+$('fire').disabled=finishTime!==null||!!flight||!end&&clearLine(aim);$('fire').innerHTML=end?'PLAY AGAIN':flight?'IN FLIGHT':clearLine(aim)?'CLEARED':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/></svg> FIRE'
 if(review>=0){$('fire').disabled=true;$('fire').textContent='REVIEW'}
 $('ammo').classList.toggle('duelScore',!!duel)
 duelUI()
+if(finishTime!==null){
+ $('fire').disabled=true
+ $('fire').textContent=remaining(ships)?'DEFEAT':'VICTORY'
+ $('history').hidden=true
+ $('tip').hidden=true
+}
 saveRound()
 }
 function tone(f,t){if(muted)return;let a=audioCtx,o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*.18,a.currentTime+t);g.gain.value=.16;g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+t)}
-function fire(){finishBoot();if(review>=0||busy())return;if(duel?.defense)return switchBoard(false);if(end)return rematch();if(flight||clearLine(aim))return;review=-1;wake=null;flight={...trace(aim),q:aim,time:performance.now()};tone(850,.5);update('Rocket inbound')}
+function fire(){finishBoot();if(review>=0||busy()||finishTime!==null)return;if(duel?.defense)return switchBoard(false);if(end)return rematch();if(flight||clearLine(aim))return;review=-1;wake=null;flight={...trace(aim),q:aim,time:performance.now()};tone(850,.5);update('Rocket inbound')}
 function applyImpact(x,fleet){
  let msg=x.near?'Near miss · ship alongside trail':'Miss · corridor clear'
  if(x.cell){
@@ -866,7 +942,7 @@ function land(t){
  resolveShot(x)
  if(x.cell){fx={p:x.cell.p,time:t};tone(185,.65)}
  wake={x,time:t}
- if(end&&ships.flat().every(o=>o.hit))winTime=t
+ if(end)finishTime=t
  if(duel&&!end){
    duel.next=chooseTarget(duel.incoming.map(x=>({q:x.q,hit:x.cell?x.len-.5:null,near:x.near,destroyed:x.destroyed})),duel.level)
    duel.replyAt=t+900
@@ -951,12 +1027,13 @@ c.restore()
 }
 if(!front){
 for(let x of paths)drawShot(x)
+for(const ship of defense?duel.fleet:ships)drawWreck(ship)
 if(defense){
  for(const [i,ship] of duel.fleet.entries()){
    const color=['#66e8ff','#ffbd60','#b3a0ff'][i]
-   path(ship.map(o=>o.p),color+'88',s*.21)
+   if(ship.some(o=>!o.hit))path(ship.map(o=>o.p),color+'88',s*.21)
    for(const o of ship){
-     orb(o.p,s*.28,'#071327')
+     if(!o.hit)orb(o.p,s*.28,'#071327')
      orb(o.p,s*.22,o.hit?'#ff4928':color)
      if(o.hit)orb(o.p,s*.09,'white')
    }
@@ -981,7 +1058,7 @@ if(wake){
  else plume(t,x,x.len+(x.cell?0:1.4+u*2),(1-u)**2)
 }
 if(fx)burst(t)
-if(winTime!==null)celebrate(t)
+if(finishTime!==null)finishSequence(t)
 if(duel)computerTurn(t)
 requestAnimationFrame(frame)}
 function pick(ev){let x=(ev.clientX-w/2)/s,y=(ev.clientY-cy)/s,p=plus(X.map(i=>i*x),Y,y)
@@ -1027,7 +1104,7 @@ function show(restart){
  try{saved=sessionRounds.has(duelKey)||!!localStorage.getItem(duelKey)}catch{}
  $('resumeCPU').hidden=!restart||!!duel||!saved
  $('again').textContent='Restart solo · replace save'
- $('info').innerHTML=restart?'<h2>Game modes</h2><p>Challenge the computer with your own fleet. Take turns until one fleet is destroyed. Your solo game saves separately.</p>':'<h2>How to play</h2><p>Solo gives you 30 rockets to destroy all 9 hull sections. In Play vs computer, you shoot first and alternate turns until one fleet is destroyed. After the computer fires, drag to inspect its shot. Tap Attack view when you’re ready. The cube button switches between boards. Each ship lies in a straight line along one axis. Ships can touch, even end to end, but never share a cell.</p><p>Your round saves automatically in this browser. New Game replaces it.</p><p>Choose New Game → Play vs computer to place your fleet. Pick a ship, depth and direction, then tap its first cell. Depth 1 is the front. Your layout stays separate from solo play.</p><p>Drag the cube to see any of its six faces. Tap a square to aim, then press Fire. The dotted line shows the flight path.</p><p>Use the eye to toggle trails. Review shots isolates one path at a time. Rotate to inspect it, then tap Done or aim again.</p><p><strong>Blue trail</strong> · No intact hull in or directly beside this line.</p><p style="color:#ffbe58">Amber trail · At least one intact section was one square sideways from this line when you fired.</p><p style="color:#ff8665">Red hit · The rocket stopped here. Fire again to shoot through the wreckage, or try neighboring squares.</p>';$('again').hidden=!restart||!!duel;$('again').style.display=restart&&!duel?'inline-flex':'none';modal.showModal()}
+ $('info').innerHTML=restart?'<h2>Game modes</h2><p>Challenge the computer with your own fleet. Take turns until one fleet is destroyed. Your solo game saves separately.</p>':'<h2>How to play</h2><p>Solo gives you 30 rockets to destroy all 9 hull sections. In Play vs computer, you shoot first and alternate turns until one fleet is destroyed. After the computer fires, drag to inspect its shot. Tap Attack view when you’re ready. The cube button switches between boards. Each ship lies in a straight line along one axis. Ships can touch, even end to end, but never share a cell.</p><p>Your round saves automatically in this browser. New Game replaces it.</p><p>Choose New Game → Play vs computer to place your fleet. Pick a ship, depth and direction, then tap its first cell. Depth 1 is the front. Your layout stays separate from solo play.</p><p>Drag the cube to see any of its six faces. Tap a square to aim, then press Fire. The dotted line shows the flight path.</p><p>Use the eye to toggle trails. Review shots isolates one path at a time. Rotate to inspect it, then tap Done or aim again.</p><p><strong>Blue trail</strong> · No intact hull in or directly beside this line.</p><p style="color:#ffbe58">Amber trail · At least one intact section was one square sideways from this line when you fired.</p><p style="color:#ff8665">Red hit · The rocket stopped here. A faint outline connects hits on a destroyed ship. Fire again to shoot through the wreckage, or try neighboring squares.</p>';$('again').hidden=!restart||!!duel;$('again').style.display=restart&&!duel?'inline-flex':'none';modal.showModal()}
 $('help').onclick=()=>show(false);$('reset').onclick=()=>show(true);$('closeBtn').onclick=()=>modal.close();$('again').onclick=()=>{modal.close();fresh()}
 $('solo').onclick=()=>{modal.close();openMode(false)}
 $('resumeCPU').onclick=()=>{modal.close();openMode(true)}
