@@ -50,7 +50,12 @@ footer{bottom:2.5vh;gap:10px}
 #records dd{margin:0;font:bold 20px monospace;color:#8ffaff}
 #records dl div:last-child dd{color:#ffbc61}
 #statsNote{color:#adc4da;font-size:13px}
-#records button{width:100%}
+#records form button{width:100%}
+#records{width:min(460px,96vw)}
+#statsViews{display:flex;gap:4px;margin-top:15px}
+#statsViews button{flex:1;padding:0 6px;height:38px;font-size:13px;white-space:nowrap}
+#statsViews button[aria-pressed=true]{background:#113d56;border-color:#70faff;color:#a2faff;font-weight:bold}
+@media(max-width:400px){#records{padding:16px 12px}#statsViews button{padding:0 3px;font-size:12px}}
 @media(max-width:525px){
  header{padding:0 8px;gap:4px}header nav{gap:4px}header button{padding:0;width:35px}
  header svg.logo{display:none}
@@ -195,7 +200,10 @@ footer button[data-turn] svg{width:27px;height:27px;stroke-width:2}
 </dialog>
 <dialog id="records" aria-labelledby="statsTitle">
 <h2 id="statsTitle">Your stats</h2>
-<dl>
+<div id="statsViews" role="group" aria-label="Stats by game mode">
+  <button>Solo</button><button>Easy</button><button>Medium</button><button>Hard</button><button>All CPU</button>
+</div>
+<dl aria-live="polite">
   <div><dt>Games played</dt><dd id="gamesPlayed"></dd></div>
   <div><dt>Wins</dt><dd id="wins"></dd></div>
   <div><dt>Losses</dt><dd id="losses"></dd></div>
@@ -421,52 +429,83 @@ function showReport(){
  }
 }
 // Only the final shot records a result. Rebuilding shot history must not score it again.
-let statsKey='veilstrike.stats.v1'
-let roundId,recorded=false,statsStored=true
-let totals={wins:0,losses:0,best:null}
-function readStats(){
+const legacyStats='veilstrike.duel.stats.v1'
+const statsKey=mode=>mode==='Solo'?'veilstrike.stats.v1':'veilstrike.duel.stats.'+mode.toLowerCase()+'.v1'
+const unsavedStats=new Map()
+let roundId,recorded=false,statsView='Solo'
+function readStats(key){
+ if(unsavedStats.has(key))return unsavedStats.get(key)
  try{
-   const data=JSON.parse(localStorage.getItem(statsKey))
+   const data=JSON.parse(localStorage.getItem(key))
    const count=n=>Number.isSafeInteger(n)&&n>=0
    if(data&&count(data.wins)&&count(data.losses)&&
-      (data.wins===0?data.best===null:count(data.best)&&data.best>=9&&data.best<=(duel?83:30))){
-     totals=data
+      (data.wins===0?data.best===null:count(data.best)&&data.best>=9&&data.best<=(key===statsKey('Solo')?30:83))){
+     return data
    }
- }catch{/* Keep session totals if storage is blocked. */}
+ }catch{/* Allow play when local storage is blocked. */}
+ return {wins:0,losses:0,best:null}
 }
 function recordResult(){
  if(recorded||!end)return
- if(statsStored)readStats()
+ const key=statsKey(duel?.level??'Solo')
+ const totals=readStats(key)
+ // A previously completed duel may already be in the old combined total.
+ if(duel&&readStats(legacyStats).lastRound===roundId){
+   recorded=true
+   return
+ }
  if(totals.lastRound!==roundId){
    if(ships.flat().every(o=>o.hit)){
      totals.wins++
-     totals.best=Math.min(totals.best??30,shots.length)
+     totals.best=Math.min(totals.best??Infinity,shots.length)
    }else totals.losses++
    totals.lastRound=roundId
  }
  try{
-   localStorage.setItem(statsKey,JSON.stringify(totals))
-   statsStored=recorded=true
- }catch{statsStored=false}
+   localStorage.setItem(key,JSON.stringify(totals))
+   unsavedStats.delete(key)
+   recorded=true
+ }catch{unsavedStats.set(key,totals)}
 }
 function displayStats(){
- $('statsTitle').textContent=duel?'Stats · vs computer':'Stats · solo'
- if(statsStored)readStats()
- const {wins,losses,best}=totals,played=wins+losses
+ const all=statsView==='All CPU'
+ const keys=all?[legacyStats,...levels.map(statsKey)]:[statsKey(statsView)]
+ let wins=0,losses=0,best=null
+ for(const key of keys){
+   const data=readStats(key)
+   wins+=data.wins
+   losses+=data.losses
+   if(data.best!==null)best=Math.min(best??Infinity,data.best)
+ }
+ const played=wins+losses
+ for(const button of $('statsViews').children){
+   button.setAttribute('aria-pressed',button.textContent===statsView)
+ }
  $('gamesPlayed').textContent=played
  $('wins').textContent=wins
  $('losses').textContent=losses
  $('winRate').textContent=played?Number((100*wins/played).toFixed(1))+'%':'—'
  $('bestRockets').textContent=best??'—'
- $('statsNote').textContent=statsStored&&$('saveWarning').hidden?
-   'Completed games in this browser. Restarts don’t count.':'Storage unavailable. New results may only last for this tab.'
+ const older=readStats(legacyStats)
+ let note='Completed games in this browser. Restarts don’t count.'
+ if(statsView!=='Solo'&&older.wins+older.losses){
+   note='Earlier computer games without a difficulty breakdown appear only in All CPU.'
+ }
+ if(keys.some(key=>unsavedStats.has(key))||!$('saveWarning').hidden)
+   note='Storage unavailable. New results may only last for this tab.'
+ $('statsNote').textContent=note
+}
+$('statsViews').onclick=e=>{
+ if(e.target.tagName!=='BUTTON')return
+ statsView=e.target.textContent
+ displayStats()
 }
 $('stats').onclick=()=>{
  finishBoot()
+ statsView=duel?.level??'Solo'
  displayStats()
  $('records').showModal()
 }
-
 // Store the fleet layout and player decisions. Replaying the targets
 // rebuilds hits and near misses in order, with references to the live ships.
 let saveKey='veilstrike.round.v1'
@@ -477,9 +516,6 @@ const modeKey='veilstrike.mode',duelKey='veilstrike.duel.v1'
 const sessionRounds=new Map()
 function modeVsComputer(active){
  saveKey=active?duelKey:'veilstrike.round.v1'
- statsKey=active?'veilstrike.duel.stats.v1':'veilstrike.stats.v1'
- totals={wins:0,losses:0,best:null}
- statsStored=true
  duel=null
  flight=fx=wake=drag=hover=winTime=bootStart=null
  try{localStorage.setItem(modeKey,active?'computer':'solo')}catch{}
