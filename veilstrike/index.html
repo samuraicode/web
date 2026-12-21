@@ -53,7 +53,7 @@ footer{bottom:2.5vh;gap:10px}
 <nav><button id="trails"><svg viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="slash" d="M3 3L21 21"/></svg><span id="trlabel"></span></button><button id="sound" aria-label="Toggle sound"></button><button id="help" title="How to play" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 116 0c0 3-3 2-3 5m0 3h.01"/></svg><span>How to play</span></button><button id="reset" title="New game" aria-label="New game"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 118 10 8 8 0 01-7-4M4 4v6h6"/></svg><span>New game</span></button></nav></header>
 <aside><label>HOSTILE FLEET</label><div id="fleet"></div></aside>
 <article><label>ROCKETS</label><div id="ammo"></div><div id="bars"></div></article>
-<section aria-live="polite"><div id="target"></div><div id="status"></div></section>
+<section aria-live="polite"><div id="target"></div><div id="status"></div><small id="saveWarning" hidden>Autosave unavailable · keep this tab open</small></section>
 <footer><nav><button aria-label="Rotate left" data-turn="-1,0">←</button><button aria-label="Rotate up" data-turn="0,-1">↑</button><button id="fire"></button><button aria-label="Rotate down" data-turn="0,1">↓</button><button aria-label="Rotate right" data-turn="1,0">→</button></nav><div id="history" hidden><button id="prev" aria-label="Previous shot">❮</button><span id="count"></span><button id="next" aria-label="Next shot">❯</button><button id="review">Review shots</button></div><small id="tip">Drag to rotate &nbsp; · &nbsp; Tap a square to aim &nbsp; · &nbsp; Fire to launch</small></footer>
 </main>
 <dialog id="victory" aria-labelledby="cleared">
@@ -158,12 +158,11 @@ function historyUI(){
 function address(q){return ['WEST','EAST','BOTTOM','TOP','REAR','FRONT'][q.a*2+ +(q.k>0)]+'  /  '+'ABCDE'[q.u+2]+(3-q.v)}
 function inspect(i){
  review=i;hover=null;update()
- if(i>=0){$('fire').disabled=true;$('fire').textContent='REVIEW'}
 }
 $('prev').onclick=()=>inspect(review<0?shots.length-1:review-1)
 $('next').onclick=()=>inspect(review+1)
 $('review').onclick=()=>inspect(review<0?shots.length-1:-1)
-trails.onclick=()=>{hiddenTrails=!hiddenTrails;inspect(-1)}
+trails.onclick=()=>{finishBoot();hiddenTrails=!hiddenTrails;inspect(-1)}
 function light(p,r,color,alpha){
  let [x,y]=P(p),g=c.createRadialGradient(x,y,0,x,y,r)
  g.addColorStop(0,color);g.addColorStop(1,color+'00')
@@ -249,11 +248,14 @@ function celebrate(t){
  if(age<(reduce?400:1340)||$('modal').open)return
  if(review>=0)inspect(-1)
  winTime=null
+ showReport()
+}
+function showReport(){
+ victory.showModal()
  update()
  $('used').textContent=shots.length
  $('accuracy').textContent=Math.round(100*shots.filter(x=>x.cell).length/shots.length)+'%'
  $('leftover').textContent=30-shots.length
- victory.showModal()
  if(!muted){
   const a=audioCtx
   ;[392,493.88,587.33,784].forEach((freq,i)=>{
@@ -265,8 +267,68 @@ function celebrate(t){
   })
  }
 }
+// Store only the fleet layout and player decisions. Replaying the targets
+// rebuilds hits and near misses in order, with references to the live ships.
+const saveKey='veilstrike.round.v1'
+let viewDirty=false
+function saveRound(){
+ viewDirty=false
+ try{
+   localStorage.setItem(saveKey,JSON.stringify({
+     fleet:ships.map(ship=>ship.map(cell=>cell.p)),
+     targets:shots.map(x=>x.q),pending:!!flight,aim,view:[X,Y,Z],
+     hiddenTrails,review,status:$('status').dataset.last,
+     report:winTime!==null||victory.open
+   }))
+   $('saveWarning').hidden=true
+ }catch{
+   $('saveWarning').hidden=false
+ }
+}
+function restoreRound(){
+ try{
+   const data=JSON.parse(localStorage.getItem(saveKey))
+   if(!data)return false
+   const {fleet,targets,view,pending}=data
+   const triple=v=>Array.isArray(v)&&v.length===3
+   const index=n=>Number.isInteger(n)&&Math.abs(n)<=2
+   const validAim=q=>q&&index(q.a)&&q.a>=0&&(q.k===1||q.k===-1)&&index(q.u)&&index(q.v)
+   if(!triple(fleet)||!fleet.every((ship,i)=>Array.isArray(ship)&&ship.length===4-i&&
+     ship.every(p=>triple(p)&&p.every(index))))return false
+   if(!triple(view)||!view.every(v=>triple(v)&&v.every(Number.isFinite)&&
+     Math.abs(dot(v,v)-1)<1e-6))return false
+   if(!Array.isArray(targets)||targets.length>30||!targets.every(validAim)||
+      !validAim(data.aim)||!Number.isInteger(data.review)||data.review< -1||
+      data.review>=targets.length||typeof data.status!=='string')return false
+
+   ships=fleet.map(ship=>ship.map(p=>({p,hit:false})))
+   shots=[];end=flight=null
+   for(const q of targets){
+     if(end||clearLine(q))return false
+     resolveShot({...trace(q),q})
+   }
+   aim=data.aim
+   if(pending){
+     if(end||clearLine(aim)||data.review!==-1)return false
+     flight={...trace(aim),q:aim,time:performance.now()}
+   }
+   X=view[0];Y=view[1];Z=view[2]
+   hiddenTrails=!!data.hiddenTrails
+   review=data.review
+   update(data.status)
+   if(data.report&&end&&ships.flat().every(o=>o.hit))showReport()
+   return true
+ }catch{return false}
+}
+// Avoid synchronous storage writes on every pointer movement.
+function flushView(){if(viewDirty)saveRound()}
+cv.addEventListener('lostpointercapture',flushView)
+window.addEventListener('pagehide',flushView)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushView()})
+victory.addEventListener('close',saveRound)
+
 function fresh(){
-winTime=null
+bootStart=null;winTime=null
 review=-1;wake=null;hiddenTrails=false
 ships=[];shots=[];flight=end=fx=hover=null;resetView();aim={a:2,k:1,u:0,v:0}
 for(let n of [4,3,2]){let cells;do{let a=Math.floor(rand()*3),start=Math.floor(rand()*(6-n))-2,q=coords(a,start,Math.floor(rand()*5)-2,Math.floor(rand()*5)-2);cells=Array.from({length:n},(_,i)=>({p:plus(q,unit(a),i),hit:false}))}while(cells.some(o=>ships.flat().some(b=>plus(o.p,b.p,-1).every(x=>Math.abs(x)<=1))));ships.push(cells)}
@@ -285,14 +347,32 @@ historyUI()
 $('fleet').innerHTML=ships.map((ship,i)=>'<div class="row '+(ship.every(o=>o.hit)?'dead':'')+'"><svg viewBox="0 0 70 26"><path d="'+['M1 3h29l10 5h15l14 5-14 5H40l-10 5H1l6-7H2v-6h5zM12 6v3h15V6zM12 17v3h15v-3z','M7 1l31 8h14l14 4-14 4H38L7 25l10-9H9v-6h8z','M15 1l17 7 8-2 19 7-19 7-8-2-17 7 10-12z'][i]+'" fill-rule="evenodd"/></svg><div>'+names[i]+'<span>'+ship.map(o=>'<i style="background:'+(o.hit?'#ff7249':'')+'"></i>').join('')+'</span></div></div>').join('')
 let left=30-shots.length-(flight?1:0)
 $('ammo').innerHTML=left+' <small>/ 30</small>';$('bars').innerHTML='<i></i>'.repeat(left)+'<i style="opacity:.15"></i>'.repeat(30-left)
-$('fire').disabled=winTime!==null||!!flight||!end&&clearLine(aim);$('fire').innerHTML=winTime!==null?'VICTORY':end?'PLAY AGAIN':flight?'IN FLIGHT':clearLine(aim)?'CLEARED':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/></svg> FIRE'}
+$('fire').disabled=winTime!==null||!!flight||!end&&clearLine(aim);$('fire').innerHTML=winTime!==null?'VICTORY':end?'PLAY AGAIN':flight?'IN FLIGHT':clearLine(aim)?'CLEARED':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/></svg> FIRE'
+if(review>=0){$('fire').disabled=true;$('fire').textContent='REVIEW'}
+saveRound()
+}
 function tone(f,t){if(muted)return;let a=audioCtx,o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*.18,a.currentTime+t);g.gain.value=.16;g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+t)}
 function fire(){finishBoot();if(review>=0)return;if(end)return fresh();if(flight||clearLine(aim))return;review=-1;wake=null;flight={...trace(aim),q:aim,time:performance.now()};tone(850,.5);update('Rocket inbound')}
-function land(t){let x=flight;flight=null;shots.push(x);let msg=x.near?'Near miss · ship alongside trail':'Miss · corridor clear'
-if(x.cell){x.cell.hit=true;fx={p:x.cell.p,time:t};tone(185,.65);msg=x.ship.every(o=>o.hit)?names[ships.indexOf(x.ship)]+' destroyed':'Hit · depth '+(x.len+.5)+' of 5'}
-x.result=msg;wake={x,time:t};if(ships.flat().every(o=>o.hit)){winTime=t;end='Sector cleared · '+shots.length+' shots'}
-else if(shots.length>=30)end='Out of rockets · fleet revealed'
-update(end||msg)}
+function resolveShot(x){
+ shots.push(x)
+ let msg=x.near?'Near miss · ship alongside trail':'Miss · corridor clear'
+ if(x.cell){
+   x.cell.hit=true
+   msg=x.ship.every(o=>o.hit)?names[ships.indexOf(x.ship)]+' destroyed':'Hit · depth '+(x.len+.5)+' of 5'
+ }
+ x.result=msg
+ if(ships.flat().every(o=>o.hit))end='Sector cleared · '+shots.length+' shots'
+ else if(shots.length>=30)end='Out of rockets · fleet revealed'
+}
+function land(t){
+ const x=flight
+ flight=null
+ resolveShot(x)
+ if(x.cell){fx={p:x.cell.p,time:t};tone(185,.65)}
+ wake={x,time:t}
+ if(end&&ships.flat().every(o=>o.hit))winTime=t
+ update(end||x.result)
+}
 let X,Y,Z
 function P(p){return [w/2+s*dot(p,X),cy+s*dot(p,Y)]}
 function path(points,color,width=1,fill){c.beginPath();points.forEach(p=>c.lineTo(...P(p)));if(fill){c.closePath();c.fillStyle=fill;c.fill()}c.strokeStyle=color;c.lineWidth=width;c.stroke()}
@@ -409,6 +489,8 @@ function turn(dx,dy){
  // Canvas y increases downwards, so the view direction is Y cross X.
  Z=Y.map((_,i)=>Y[(i+1)%3]*X[(i+2)%3]-Y[(i+2)%3]*X[(i+1)%3])
  hover=null
+ if(drag)viewDirty=true
+ else saveRound()
 }
 cv.onpointerdown=e=>{if(!e.isPrimary)return;finishBoot();cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,false]}
 cv.onpointermove=e=>{if(!e.isPrimary)return;if(bootStart!==null)return;if(!drag){hover=pick(e);return}let x=e.clientX-drag[0],y=e.clientY-drag[1];if(drag[2]||Math.hypot(x,y)>5){turn(x*.01,y*.01);drag=[e.clientX,e.clientY,true]}}
@@ -419,7 +501,7 @@ $('fire').onclick=fire
 function soundIcon(){$('sound').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z '+(muted?'M16 10l5 5m0-5-5 5':'M16 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>'}
 $('sound').onclick=()=>{audioCtx??=new AudioContext();audioCtx.resume();muted=!muted;soundIcon();tone(700,.25)}
 let modal=$('modal')
-function show(restart){finishBoot();$('info').innerHTML=restart?'<h2>Start a new game?</h2><p>Your current shots will be lost.</p>':'<h2>How to play</h2><p>Destroy all 9 hull sections with 30 rockets. Each ship lies in a straight line along one axis. Ships never touch, even diagonally.</p><p>Drag the cube to see any of its six faces. Tap a square to aim, then press Fire. The dotted line shows the flight path.</p><p>Use the eye to toggle trails. Review shots isolates one path at a time. Rotate to inspect it, then tap Done or aim again.</p><p><strong>Blue trail</strong> · No intact hull in or directly beside this line.</p><p style="color:#ffbe58">Amber trail · At least one intact section was one square sideways from this line when you fired.</p><p style="color:#ff8665">Red hit · The rocket stopped here. Fire again to shoot through the wreckage, or try neighboring squares.</p>';$('again').hidden=!restart;$('again').style.display=restart?'inline-flex':'none';modal.showModal()}
+function show(restart){finishBoot();$('info').innerHTML=restart?'<h2>Start a new game?</h2><p>This will replace your saved round.</p>':'<h2>How to play</h2><p>Destroy all 9 hull sections with 30 rockets. Each ship lies in a straight line along one axis. Ships never touch, even diagonally.</p><p>Your round saves automatically in this browser. New Game replaces it.</p><p>Drag the cube to see any of its six faces. Tap a square to aim, then press Fire. The dotted line shows the flight path.</p><p>Use the eye to toggle trails. Review shots isolates one path at a time. Rotate to inspect it, then tap Done or aim again.</p><p><strong>Blue trail</strong> · No intact hull in or directly beside this line.</p><p style="color:#ffbe58">Amber trail · At least one intact section was one square sideways from this line when you fired.</p><p style="color:#ff8665">Red hit · The rocket stopped here. Fire again to shoot through the wreckage, or try neighboring squares.</p>';$('again').hidden=!restart;$('again').style.display=restart?'inline-flex':'none';modal.showModal()}
 $('help').onclick=()=>show(false);$('reset').onclick=()=>show(true);$('closeBtn').onclick=()=>modal.close();$('again').onclick=()=>{modal.close();fresh()}
-onresize=resize;resize();soundIcon();fresh();requestAnimationFrame(frame)
+onresize=resize;resize();soundIcon();if(!restoreRound())fresh();requestAnimationFrame(frame)
 </script>
