@@ -1,7 +1,7 @@
 {
     "name": "SamuraiCode",
     "short_name": "SamuraiCode",
-    "description": "Small, focused iPhone apps that do one thing well.",
+    "description": "Explore iPhone apps and browser games from SamuraiCode. Track movie releases, keep score on game night, or hunt hidden ships in Veilstrike.",
     "start_url": "/",
     "display": "browser",
     "background_color": "#ffffff",
