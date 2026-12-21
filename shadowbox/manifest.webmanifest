@@ -1,8 +1,8 @@
 {
   "id": "/shadowbox/",
-  "name": "Shadowbox",
+  "name": "Shadowbox by SamuraiCode",
   "short_name": "Shadowbox",
-  "description": "Rotate a block sculpture to match its shadow in 11 puzzles. In the final three, match two shadows at once.",
+  "description": "Play 24 block puzzles, including 16 dual shadows. Rotate one sculpture until both shadows fit their outlines.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

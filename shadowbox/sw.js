@@ -15,7 +15,7 @@ async function latest(url) {
     // Read the complete file before replacing a playable copy.
     if (url === entry) {
       const html = await response.clone().text()
-      if (!html.includes('<title>Shadowbox • SamuraiCode</title>') || !html.includes('<!-- shadowbox-end -->'))
+      if (!html.includes('<title>Shadowbox by SamuraiCode</title>') || !html.includes('<!-- shadowbox-end -->'))
         throw Error('Incomplete game')
     }
     return response
