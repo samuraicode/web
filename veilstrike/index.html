@@ -51,6 +51,72 @@ footer{bottom:2.5vh;gap:10px}
 #records dl div:last-child dd{color:#ffbc61}
 #statsNote{color:#adc4da;font-size:13px}
 #records button{width:100%}
+@media(max-width:525px){
+ header{padding:0 8px;gap:4px}header nav{gap:4px}header button{padding:0;width:35px}
+ header svg.logo{display:none}
+}
+@media(max-width:355px){header button{width:30px}header nav{gap:2px}.brand span{font-size:11px}}
+@media(min-width:951px) and (max-width:1100px){#openDock span{display:none}}
+#dock{width:min(880px,96vw);padding:20px 24px;max-height:96dvh;background:radial-gradient(ellipse at 22% 40%,#123656,#081528 56%);border-color:#74c9f285}
+#dock::backdrop{background:#020513db}
+#dock h2{font-size:22px;line-height:1.2}
+.dockLine,#layers,#directions,#roster{display:flex;align-items:center;gap:8px}
+#dock button{height:38px;padding:0 12px}
+#dock button:disabled{opacity:.42;cursor:default}
+#dock button[aria-pressed=true]{background:#113d56;border-color:#70faff;color:#a2faff}
+#dock #leaveDock{margin-left:auto;font-size:24px;width:38px;padding:0}
+#placed{color:#88ebff;margin-left:6px}
+#roster{margin:14px 0}
+#roster button{flex:1;height:58px;gap:12px}
+#roster svg{width:54px;height:26px;fill:var(--ship);stroke:none}
+#roster button[aria-pressed=true]{border-color:var(--ship)}
+#roster strong{display:block;font-size:14px;text-align:left}
+#roster em{display:flex;gap:3px;margin-top:5px}
+#roster i{background:transparent;border:1px solid var(--ship);height:5px;width:11px}
+#roster .deployed i{background:var(--ship)}
+.workbench{display:grid;grid-template-columns:1fr 44%;align-items:center;gap:18px}
+#projection{text-align:center;color:#aec7dd;font-size:13px;min-width:0}
+#model{display:block;width:100%;height:clamp(234px,41dvh,380px);stroke:none;touch-action:none;cursor:grab}
+#model:active{cursor:grabbing}
+#dock #faceFront{background:none;border:none;color:#80eaff;padding:0 3px;height:26px}
+#editor{width:100%;max-width:350px;margin:auto}
+#layers{flex:1;gap:4px}
+#layers button{flex:1;padding:0;min-width:0}
+#layers button.occupied{background-image:radial-gradient(circle at 50% 85%,#8ffaff 2px,transparent 2.5px)}
+#switchView{display:none}
+#squares{width:min(100%,clamp(196px,37dvh,306px));aspect-ratio:1;margin:12px auto;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:4px}
+#squares button:disabled{opacity:1}#squares button{height:100%;padding:0;background:#10314b;border:1px solid #34647e;border-radius:6px;font:12px monospace;color:#89b5cc}
+#squares button.taken{background:var(--ship);border-color:white;color:#061b34;font-weight:bold}
+#squares button.preview{box-shadow:inset 0 0 0 3px var(--preview)}
+#squares button.invalid{box-shadow:inset 0 0 0 3px #ff735e}
+#directions button{flex:1;padding:0;white-space:nowrap}
+#placementHint{text-align:center;color:#bdeaff;margin:13px 0;font-size:14px;min-height:22px}
+#placementHint.error{color:#ff997d}
+#dockActions{border-top:1px solid #86dfff30;padding-top:14px}
+#dock #lockFleet{margin-left:auto;background:#ffb04b;color:#261701;font-weight:bold;border:none;padding:0 24px}
+@media(max-width:720px){
+ #dock{padding:14px 12px}
+ #dock button{font-size:13px;padding:0 8px}
+ #roster{gap:5px;margin:10px 0}
+ #roster button{gap:5px;padding:0;height:48px}
+ #roster strong{font-size:12px}
+ #roster svg{width:30px}
+ #roster i{width:9px}
+ .workbench{display:block}
+ #switchView{display:block}
+ #projection,#dock.previewing #squares,#dock.previewing #directions{display:none}
+ #dock.previewing #projection{display:block}
+ #dock.previewing .workbench{display:flex;flex-direction:column-reverse;gap:2px}
+ #dock.previewing #projection{width:100%}
+ #dock.previewing #model{height:clamp(220px,41dvh,340px)}
+ #placementHint{margin:9px 0;min-height:40px;font-size:13px}
+ #dock #lockFleet{padding:0 12px}
+ #dockActions{gap:5px;padding-top:10px}
+ #layers button,#directions button{padding:0}
+}
+@media(max-width:365px){#roster svg{display:none}#dock small{letter-spacing:1px}}
+
+footer button[data-turn] svg{width:27px;height:27px;stroke-width:2}
 </style>
 <canvas id="sky"></canvas><canvas id="game"></canvas>
 <main>
@@ -60,13 +126,40 @@ footer{bottom:2.5vh;gap:10px}
   <span>by SamuraiCode</span>
 </a>
 <nav>
+<button id="openDock" aria-label="Your fleet" title="Your fleet" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 7.5v9L12 22 2 16.5v-9L12 2Zm0 20V13L2 7.5M12 13l10-5.5M7 5l10 5.5"/></svg><span>Your fleet</span></button>
 <button id="stats" aria-label="Stats" title="Stats" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-7h3v7zM11 20V4h3v16zM18 20V9h3v11z"/></svg><span>Stats</span></button>
 <button id="trails"><svg viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="slash" d="M3 3L21 21"/></svg><span id="trlabel"></span></button><button id="sound" aria-label="Toggle sound"></button><button id="help" title="How to play" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 116 0c0 3-3 2-3 5m0 3h.01"/></svg><span>How to play</span></button><button id="reset" title="New game" aria-label="New game"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 118 10 8 8 0 01-7-4M4 4v6h6"/></svg><span>New game</span></button></nav></header>
 <aside><label>HOSTILE FLEET</label><div id="fleet"></div></aside>
 <article><label>ROCKETS</label><div id="ammo"></div><div id="bars"></div></article>
 <section aria-live="polite"><div id="target"></div><div id="status"></div><small id="saveWarning" hidden>Autosave unavailable · keep this tab open</small></section>
-<footer><nav><button aria-label="Rotate left" data-turn="-1,0">←</button><button aria-label="Rotate up" data-turn="0,-1">↑</button><button id="fire"></button><button aria-label="Rotate down" data-turn="0,1">↓</button><button aria-label="Rotate right" data-turn="1,0">→</button></nav><div id="history" hidden><button id="prev" aria-label="Previous shot">❮</button><span id="count"></span><button id="next" aria-label="Next shot">❯</button><button id="review">Review shots</button></div><small id="tip">Drag to rotate &nbsp; · &nbsp; Tap a square to aim &nbsp; · &nbsp; Fire to launch</small></footer>
+<footer><nav><button aria-label="Rotate left" title="Rotate left" data-turn="-1,0"><svg viewBox="0 0 28 28" aria-hidden="true"><g transform="translate(28 0) scale(-1 1)"><path d="M22 10C16 6 3 8 3 14c0 5 12 8 21 3M18 15l6 2-2 6"/></g></svg></button><button aria-label="Rotate up" title="Rotate up" data-turn="0,-1"><svg viewBox="0 0 28 28" aria-hidden="true"><g transform="rotate(-90 14 14)"><path d="M22 10C16 6 3 8 3 14c0 5 12 8 21 3M18 15l6 2-2 6"/></g></svg></button><button id="fire"></button><button aria-label="Rotate down" title="Rotate down" data-turn="0,1"><svg viewBox="0 0 28 28" aria-hidden="true"><g transform="rotate(90 14 14)"><path d="M22 10C16 6 3 8 3 14c0 5 12 8 21 3M18 15l6 2-2 6"/></g></svg></button><button aria-label="Rotate right" title="Rotate right" data-turn="1,0"><svg viewBox="0 0 28 28" aria-hidden="true"><g transform=""><path d="M22 10C16 6 3 8 3 14c0 5 12 8 21 3M18 15l6 2-2 6"/></g></svg></button></nav><div id="history" hidden><button id="prev" aria-label="Previous shot">❮</button><span id="count"></span><button id="next" aria-label="Next shot">❯</button><button id="review">Review shots</button></div><small id="tip">Drag to rotate &nbsp; · &nbsp; Tap a square to aim &nbsp; · &nbsp; Fire to launch</small></footer>
 </main>
+<dialog id="dock" aria-labelledby="dockTitle">
+  <div class="dockLine">
+    <h2 id="dockTitle">Your fleet</h2>
+    <small id="placed"></small>
+    <button id="leaveDock" aria-label="Return to solo game" title="Return to solo game" autofocus>×</button>
+  </div>
+  <div id="roster"></div>
+  <div class="workbench">
+    <div id="projection">
+      <svg id="model" viewBox="-225 -225 450 450" role="img" aria-label="Fleet preview. Drag or use arrow keys to rotate." tabindex="0"></svg>
+      <div>Drag to rotate · <button id="faceFront">Reset view</button></div>
+    </div>
+    <div id="editor">
+      <div class="dockLine"><small>DEPTH</small><div id="layers"></div><button id="switchView">3D view</button></div>
+      <div id="squares" aria-label="Fleet placement grid"></div>
+      <div id="directions">
+        <button>→ Right</button><button>↓ Down</button><button>⊗ Inward</button>
+      </div>
+    </div>
+  </div>
+  <div id="placementHint" role="status"></div>
+  <div class="dockLine" id="dockActions">
+    <button id="shuffleFleet">Randomize</button><button id="undoFleet">Undo</button>
+    <button id="lockFleet">Lock fleet</button>
+  </div>
+</dialog>
 <dialog id="records" aria-labelledby="statsTitle">
 <h2 id="statsTitle">Your stats</h2>
 <dl>
@@ -268,7 +361,7 @@ function celebrate(t){
   })
   c.restore()
  }
- if(age<(reduce?400:1340)||$('modal').open||$('records').open)return
+ if(age<(reduce?400:1340)||$('modal').open||$('records').open||$('dock').open)return
  if(review>=0)inspect(-1)
  winTime=null
  showReport()
@@ -589,7 +682,240 @@ $('fire').onclick=fire
 function soundIcon(){$('sound').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z '+(muted?'M16 10l5 5m0-5-5 5':'M16 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>'}
 $('sound').onclick=()=>{audioCtx??=new AudioContext();audioCtx.resume();muted=!muted;soundIcon();tone(700,.25)}
 let modal=$('modal')
-function show(restart){finishBoot();$('info').innerHTML=restart?'<h2>Start a new game?</h2><p>This will replace your saved round.</p>':'<h2>How to play</h2><p>Destroy all 9 hull sections with 30 rockets. Each ship lies in a straight line along one axis. Ships can touch, even end to end, but never share a cell.</p><p>Your round saves automatically in this browser. New Game replaces it.</p><p>Drag the cube to see any of its six faces. Tap a square to aim, then press Fire. The dotted line shows the flight path.</p><p>Use the eye to toggle trails. Review shots isolates one path at a time. Rotate to inspect it, then tap Done or aim again.</p><p><strong>Blue trail</strong> · No intact hull in or directly beside this line.</p><p style="color:#ffbe58">Amber trail · At least one intact section was one square sideways from this line when you fired.</p><p style="color:#ff8665">Red hit · The rocket stopped here. Fire again to shoot through the wreckage, or try neighboring squares.</p>';$('again').hidden=!restart;$('again').style.display=restart?'inline-flex':'none';modal.showModal()}
+function show(restart){finishBoot();$('info').innerHTML=restart?'<h2>Start a new game?</h2><p>This will replace your saved round.</p>':'<h2>How to play</h2><p>Destroy all 9 hull sections with 30 rockets. Each ship lies in a straight line along one axis. Ships can touch, even end to end, but never share a cell.</p><p>Your round saves automatically in this browser. New Game replaces it.</p><p>Open the cube icon to plan your own fleet. Pick a ship, depth and direction, then tap its first cell. Depth 1 is the front. Your layout stays separate from solo play.</p><p>Drag the cube to see any of its six faces. Tap a square to aim, then press Fire. The dotted line shows the flight path.</p><p>Use the eye to toggle trails. Review shots isolates one path at a time. Rotate to inspect it, then tap Done or aim again.</p><p><strong>Blue trail</strong> · No intact hull in or directly beside this line.</p><p style="color:#ffbe58">Amber trail · At least one intact section was one square sideways from this line when you fired.</p><p style="color:#ff8665">Red hit · The rocket stopped here. Fire again to shoot through the wreckage, or try neighboring squares.</p>';$('again').hidden=!restart;$('again').style.display=restart?'inline-flex':'none';modal.showModal()}
 $('help').onclick=()=>show(false);$('reset').onclick=()=>show(true);$('closeBtn').onclick=()=>modal.close();$('again').onclick=()=>{modal.close();fresh()}
-onresize=resize;resize();soundIcon();if(!restoreRound())fresh();requestAnimationFrame(frame)
+// The player's layout is independent of the hidden fleet in a solo round.
+function initDock(){
+ const dock=$('dock'),key='veilstrike.fleet.v1'
+ const lengths=[4,3,2],colors=['#66e8ff','#ffbd60','#b3a0ff']
+ const letters='ABCDE',directions=['right','down','inward']
+ let layout=[null,null,null],locked=false,selected=0,depth=0,axis=0
+ let undo=[],yaw=-.62,pitch=.46,dragFrom=null,stored=true
+ const points=(piece,i)=>Array.from({length:lengths[i]},(_,j)=>plus(piece.at,unit(piece.axis),j))
+ const same=(p,q)=>p.every((v,i)=>q[i]===v)
+ const inside=p=>p.every(v=>Number.isInteger(v)&&v>=0&&v<5)
+ function valid(list){
+   if(!Array.isArray(list)||list.length!==3)return false
+   const used=new Set()
+   return list.every((piece,i)=>piece===null||(
+     [0,1,2].includes(piece.axis)&&Array.isArray(piece.at)&&piece.at.length===3&&inside(piece.at)&&
+     points(piece,i).every(p=>{
+       if(!inside(p)||used.has(p.join()))return false
+       used.add(p.join())
+       return true
+     })))
+ }
+ try{
+   const saved=JSON.parse(localStorage.getItem(key))
+   if(saved&&valid(saved.layout)){
+     layout=saved.layout
+     locked=saved.locked===true&&layout.every(Boolean)
+   }
+ }catch{/* Start with a blank grid if no usable layout is available. */}
+ function save(){
+   try{localStorage.setItem(key,JSON.stringify({layout,locked}));stored=true}
+   catch{stored=false}
+ }
+ const button=(parent,label,click)=>{
+   const el=document.createElement('button')
+   el.textContent=label
+   el.onclick=click
+   $(parent).append(el)
+   return el
+ }
+ function select(i){
+   selected=i
+   const piece=layout[i]
+   if(piece){depth=piece.at[2];axis=piece.axis}
+   else axis=0
+   render()
+ }
+ const roster=names.map((name,i)=>{
+   const el=button('roster','',()=>select(i))
+   el.style.setProperty('--ship',colors[i])
+   el.append($('fleet').querySelectorAll('svg')[i].cloneNode(true))
+   el.insertAdjacentHTML('beforeend','<div><strong>'+name+'</strong><em>'+'<i></i>'.repeat(lengths[i])+'</em></div>')
+   return el
+ })
+ const layers=Array.from({length:5},(_,i)=>button('layers',i+1,()=>{depth=i;render()}))
+ const axes=Array.from($('directions').children)
+ axes.forEach((el,i)=>el.onclick=()=>{axis=i;render()})
+ function hint(text,error=false){
+   $('placementHint').textContent=text
+   $('placementHint').classList.toggle('error',error)
+ }
+ function describe(){
+   if(!stored)return hint('Storage unavailable. This layout only lasts in this tab.',true)
+   if(locked)return hint('Fleet locked in this browser. Your solo game is unchanged.')
+   if(dock.classList.contains('previewing')&&innerWidth<=720)return hint('Select a depth to highlight a layer. Return to Grid to place ships.')
+   const ship=names[selected]
+   hint('Tap the first cell to '+(layout[selected]?'move ':'place ')+ship+' · '+lengths[selected]+' cells '+directions[axis]+(axis===2?' from this layer.':'.'))
+ }
+ function commit(next){
+   undo.push(layout)
+   if(undo.length>40)undo.shift()
+   layout=next
+   save()
+ }
+ const cellName=p=>letters[p[0]]+(p[1]+1)
+ function candidate(n){
+   const piece={at:[n%5,Math.floor(n/5),depth],axis}
+   const next=layout.slice()
+   next[selected]=piece
+   const cells=points(piece,selected)
+   const error=!cells.every(inside)?'Outside the cube. Choose an earlier cell or change direction.':
+     !valid(next)?'Ships can touch, but they can’t share a cell.':''
+   return {cells,next,error}
+ }
+ const squares=Array.from({length:25},(_,n)=>{
+   const el=button('squares',cellName([n%5,Math.floor(n/5)]),()=>{
+     if(locked)return
+     const {next,error}=candidate(n)
+     if(error)return hint(error,true)
+     commit(next)
+     const missing=layout.indexOf(null)
+     select(missing<0?selected:missing)
+     if(missing<0&&stored)hint('All three ships placed. Select one to move it or lock your fleet.')
+   })
+   el.onpointerenter=e=>{
+     if(locked||e.pointerType==='touch')return
+     const {cells,error}=candidate(n)
+     for(const p of cells)if(inside(p)&&p[2]===depth){
+       const target=squares[p[0]+5*p[1]]
+       target.style.setProperty('--preview',colors[selected])
+       target.classList.add(error?'invalid':'preview')
+     }
+     drawModel(error?null:cells)
+   }
+   el.onpointerleave=()=>{clearPreview();drawModel()}
+   return el
+ })
+ function clearPreview(){squares.forEach(el=>el.classList.remove('invalid','preview'))}
+ function render(){
+   clearPreview()
+   $('placed').textContent=locked?'LOCKED':layout.filter(Boolean).length+' / 3 PLACED'
+   roster.forEach((el,i)=>{
+     el.setAttribute('aria-pressed',i===selected)
+     el.setAttribute('aria-label',names[i]+', '+lengths[i]+' cells, '+(layout[i]?'placed':'unplaced'))
+     el.classList.toggle('deployed',!!layout[i])
+   })
+   layers.forEach((el,i)=>{
+     const count=layout.reduce((n,piece,j)=>n+(piece?points(piece,j).filter(p=>p[2]===i).length:0),0)
+     el.classList.toggle('occupied',count>0)
+     el.setAttribute('aria-label','Depth '+(i+1)+', '+count+' occupied cells')
+     el.setAttribute('aria-pressed',depth===i)
+   })
+   axes.forEach((el,i)=>{el.disabled=locked;el.setAttribute('aria-pressed',i===axis)})
+   squares.forEach((el,n)=>{
+     const p=[n%5,Math.floor(n/5),depth]
+     const i=layout.findIndex((piece,i)=>piece&&points(piece,i).some(q=>same(p,q)))
+     el.classList.toggle('taken',i>=0)
+     el.style.setProperty('--ship',colors[i]||'transparent')
+     el.disabled=locked
+     el.textContent=i<0?cellName(p):names[i][0]
+     el.setAttribute('aria-label',cellName(p)+(i<0?' empty':' '+names[i]))
+   })
+   $('undoFleet').disabled=locked||!undo.length
+   $('shuffleFleet').disabled=locked
+   $('lockFleet').disabled=!layout.every(Boolean)
+   $('lockFleet').textContent=locked?'Edit fleet':'Lock fleet'
+   describe()
+   drawModel()
+ }
+ $('shuffleFleet').onclick=()=>{
+   const next=placeFleet().map(ship=>{
+     const [x,y,z]=ship[0].p
+     const a=ship[1].p.findIndex((v,i)=>v!==ship[0].p[i])
+     // Convert world coordinates to grid columns, rows and depth.
+     const at=[x+2,2-y,2-z]
+     if(a!==0)at[a]-=ship.length-1
+     return {at,axis:a}
+   })
+   commit(next)
+   select(0)
+ }
+ $('undoFleet').onclick=()=>{layout=undo.pop();save();select(selected)}
+ $('lockFleet').onclick=()=>{locked=!locked;save();render()}
+ $('switchView').onclick=()=>{
+   const show=dock.classList.toggle('previewing')
+   $('switchView').textContent=show?'Grid':'3D view'
+   describe()
+ }
+ $('leaveDock').onclick=()=>dock.close()
+ $('openDock').onclick=()=>{
+   finishBoot()
+   dock.classList.remove('previewing')
+   $('switchView').textContent='3D view'
+   dock.showModal()
+   select(Math.max(0,layout.indexOf(null)))
+ }
+ // Orthographic preview. Draw the rear cage first, then the depth slice
+ // and solid hull sections in camera order, then the near edges.
+ const model=$('model')
+ function drawModel(preview){
+   const b=Math.sin(yaw),d=Math.cos(yaw),e=Math.sin(pitch),f=Math.cos(pitch)
+   const right=[d,0,-b],down=[-b*e,f,-d*e],toward=[-b*f,-e,-d*f]
+   const project=p=>[dot(p,right)*52,dot(p,down)*52].map(x=>x.toFixed(2)).join(',')
+   let html=''
+   function line(arr,color,width=1,fill='none'){
+     html+='<polyline points="'+arr.map(project).join(' ')+'" stroke="'+color+'" stroke-width="'+width+'" fill="'+fill+'" stroke-linejoin="round"/>'
+   }
+   function face(a,k,r,origin=[0,0,0]){
+     return [[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([u,v])=>plus(origin,coords(a,k,u*r,v*r)))
+   }
+   function cage(front){
+     for(let a=0;a<3;a++){
+       const k=(toward[a]<0?-1:1)*(front?2.5:-2.5)
+       line(face(a,k,2.5),front?'#90eeff':'#6fc8fc60',front?1.6:1)
+       for(let i=-1.5;i<2;i++){
+         line([coords(a,k,i,-2.5),coords(a,k,i,2.5)],'#85ddff35')
+         line([coords(a,k,-2.5,i),coords(a,k,2.5,i)],'#85ddff35')
+       }
+     }
+   }
+   cage(false)
+   line(face(2,depth-2,2.5),'#72efffa0',1.4,'#47daff1a')
+   for(let i=-1.5;i<2;i++){
+     line([[i,-2.5,depth-2],[i,2.5,depth-2]],'#81edff72')
+     line([[-2.5,i,depth-2],[2.5,i,depth-2]],'#81edff72')
+   }
+   const cells=[]
+   layout.forEach((piece,i)=>{
+     const block=preview&&i===selected?preview:piece?points(piece,i):[]
+     for(const at of block)cells.push({p:at.map(v=>v-2),i})
+   })
+   cells.sort((a,b)=>dot(a.p,toward)-dot(b.p,toward))
+   for(const {p,i} of cells){
+     for(let a=0;a<3;a++){
+       const side=face(a,Math.sign(toward[a])*.43,.43,p)
+       line(side,colors[i],1,colors[i])
+       line(side,i===selected?'#ffffff':'#081e46',1,['#06153174','#faffff20','#04153720'][a])
+     }
+   }
+   cage(true)
+   model.innerHTML=html
+ }
+ function rotate(dx,dy){
+   yaw+=dx
+   pitch=Math.max(-1.54,Math.min(1.54,pitch+dy))
+   drawModel()
+ }
+ model.onpointerdown=e=>{
+   model.setPointerCapture(e.pointerId)
+   dragFrom=[e.clientX,e.clientY]
+ }
+ model.onpointermove=e=>{
+   if(!dragFrom)return
+   rotate((e.clientX-dragFrom[0])*.012,(e.clientY-dragFrom[1])*.012)
+   dragFrom=[e.clientX,e.clientY]
+ }
+ model.onlostpointercapture=()=>{dragFrom=null}
+ model.onkeydown=e=>{
+   const step={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
+   if(step){e.preventDefault();rotate(step[0]*.25,step[1]*.25)}
+ }
+ $('faceFront').onclick=()=>{yaw=-.62;pitch=.46;drawModel()}
+}
+
+onresize=resize;resize();soundIcon();if(!restoreRound())fresh();initDock();requestAnimationFrame(frame)
 </script>
