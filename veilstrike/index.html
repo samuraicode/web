@@ -400,12 +400,24 @@ window.addEventListener('pagehide',flushView)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushView()})
 victory.addEventListener('close',saveRound)
 
+function placeFleet(){
+ const occupied=new Set()
+ return [4,3,2].map(length=>{
+   let cells
+   do{
+     const axis=Math.floor(rand()*3)
+     const start=coords(axis,Math.floor(rand()*(6-length))-2,Math.floor(rand()*5)-2,Math.floor(rand()*5)-2)
+     cells=Array.from({length},(_,i)=>({p:plus(start,unit(axis),i),hit:false}))
+   }while(cells.some(cell=>occupied.has(cell.p.join(','))))
+   for(const cell of cells)occupied.add(cell.p.join(','))
+   return cells
+ })
+}
 function fresh(){
 roundId=Date.now()+'-'+rand();recorded=false
 bootStart=null;winTime=null
 review=-1;wake=null;hiddenTrails=false
-ships=[];shots=[];flight=end=fx=hover=null;resetView();aim={a:2,k:1,u:0,v:0}
-for(let n of [4,3,2]){let cells;do{let a=Math.floor(rand()*3),start=Math.floor(rand()*(6-n))-2,q=coords(a,start,Math.floor(rand()*5)-2,Math.floor(rand()*5)-2);cells=Array.from({length:n},(_,i)=>({p:plus(q,unit(a),i),hit:false}))}while(cells.some(o=>ships.flat().some(b=>plus(o.p,b.p,-1).every(x=>Math.abs(x)<=1))));ships.push(cells)}
+ships=placeFleet();shots=[];flight=end=fx=hover=null;resetView();aim={a:2,k:1,u:0,v:0}
 update('Destroy all three ships')
 bootStart=reduce?null:performance.now()
 if(!reduce){$('target').textContent='TARGETING COMPUTER';$('status').textContent='Building targeting grid…'}
@@ -577,7 +589,7 @@ $('fire').onclick=fire
 function soundIcon(){$('sound').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z '+(muted?'M16 10l5 5m0-5-5 5':'M16 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>'}
 $('sound').onclick=()=>{audioCtx??=new AudioContext();audioCtx.resume();muted=!muted;soundIcon();tone(700,.25)}
 let modal=$('modal')
-function show(restart){finishBoot();$('info').innerHTML=restart?'<h2>Start a new game?</h2><p>This will replace your saved round.</p>':'<h2>How to play</h2><p>Destroy all 9 hull sections with 30 rockets. Each ship lies in a straight line along one axis. Ships never touch, even diagonally.</p><p>Your round saves automatically in this browser. New Game replaces it.</p><p>Drag the cube to see any of its six faces. Tap a square to aim, then press Fire. The dotted line shows the flight path.</p><p>Use the eye to toggle trails. Review shots isolates one path at a time. Rotate to inspect it, then tap Done or aim again.</p><p><strong>Blue trail</strong> · No intact hull in or directly beside this line.</p><p style="color:#ffbe58">Amber trail · At least one intact section was one square sideways from this line when you fired.</p><p style="color:#ff8665">Red hit · The rocket stopped here. Fire again to shoot through the wreckage, or try neighboring squares.</p>';$('again').hidden=!restart;$('again').style.display=restart?'inline-flex':'none';modal.showModal()}
+function show(restart){finishBoot();$('info').innerHTML=restart?'<h2>Start a new game?</h2><p>This will replace your saved round.</p>':'<h2>How to play</h2><p>Destroy all 9 hull sections with 30 rockets. Each ship lies in a straight line along one axis. Ships can touch, even end to end, but never share a cell.</p><p>Your round saves automatically in this browser. New Game replaces it.</p><p>Drag the cube to see any of its six faces. Tap a square to aim, then press Fire. The dotted line shows the flight path.</p><p>Use the eye to toggle trails. Review shots isolates one path at a time. Rotate to inspect it, then tap Done or aim again.</p><p><strong>Blue trail</strong> · No intact hull in or directly beside this line.</p><p style="color:#ffbe58">Amber trail · At least one intact section was one square sideways from this line when you fired.</p><p style="color:#ff8665">Red hit · The rocket stopped here. Fire again to shoot through the wreckage, or try neighboring squares.</p>';$('again').hidden=!restart;$('again').style.display=restart?'inline-flex':'none';modal.showModal()}
 $('help').onclick=()=>show(false);$('reset').onclick=()=>show(true);$('closeBtn').onclick=()=>modal.close();$('again').onclick=()=>{modal.close();fresh()}
 onresize=resize;resize();soundIcon();if(!restoreRound())fresh();requestAnimationFrame(frame)
 </script>
