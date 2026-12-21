@@ -317,22 +317,24 @@ const plus=(a,b,k=1)=>a.map((x,i)=>x+k*b[i]),dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[
 let hiddenTrails=false,review=-1,wake=null
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
 const trails=$('trails')
+function boardShots(){return duel?.defense?duel.incoming:shots}
 function historyUI(){
+ const paths=boardShots()
  const active=review>=0
- $('history').hidden=!shots.length||!!flight
+ $('history').hidden=!paths.length||!!flight||busy()
  $('tip').hidden=!$('history').hidden
  $('review').textContent=active?'Done':'Review shots'
  $('prev').disabled=review===0
- $('next').disabled=!active||review>=shots.length-1
- $('count').textContent=active?(review+1)+' / '+shots.length:shots.length+(shots.length===1?' shot':' shots')
+ $('next').disabled=!active||review>=paths.length-1
+ $('count').textContent=active?(review+1)+' / '+paths.length:paths.length+(paths.length===1?' shot':' shots')
  trails.setAttribute('aria-pressed',String(!hiddenTrails))
  trails.title=hiddenTrails?'Show trails':'Hide trails'
  trails.setAttribute('aria-label',trails.title)
  $('slash').style.display=hiddenTrails?'':'none'
  $('trlabel').textContent=hiddenTrails?'Show trails':'Hide trails'
  if(active){
-   let x=shots[review]
-   $('target').textContent='SHOT '+(review+1)+'  /  '+address(x.q)
+   const x=paths[review]
+   $('target').textContent=(duel?.defense?'CPU SHOT ':'SHOT ')+(review+1)+'  /  '+address(x.q)
    $('status').textContent=x.result
  }else{
    $('target').textContent=end?'MISSION REPORT':address(aim)
@@ -341,11 +343,12 @@ function historyUI(){
 }
 function address(q){return ['WEST','EAST','BOTTOM','TOP','REAR','FRONT'][q.a*2+ +(q.k>0)]+'  /  '+'ABCDE'[q.u+2]+(3-q.v)}
 function inspect(i){
+ if(i>=0)fx=wake=null
  review=i;hover=null;update()
 }
-$('prev').onclick=()=>inspect(review<0?shots.length-1:review-1)
+$('prev').onclick=()=>inspect(review<0?boardShots().length-1:review-1)
 $('next').onclick=()=>inspect(review+1)
-$('review').onclick=()=>inspect(review<0?shots.length-1:-1)
+$('review').onclick=()=>inspect(review<0?boardShots().length-1:-1)
 trails.onclick=()=>{finishBoot();hiddenTrails=!hiddenTrails;inspect(-1)}
 function light(p,r,color,alpha){
  let [x,y]=P(p),g=c.createRadialGradient(x,y,0,x,y,r)
@@ -405,7 +408,6 @@ function drawShot(x){
  let p=plus(x.start,x.dir,x.len),col=x.cell?'#ff7952':x.near?'#ffc148':'#82dfff'
  const latest=duel?.defense&&!duel.rocket&&!hiddenTrails&&x===duel.incoming.at(-1)
  if(review>=0||latest){
-  if(!latest&&x!==shots[review])return
   c.save();c.shadowBlur=9;c.shadowColor=col
   path([x.start,p],col,2);path(quad(x.q),col,1,col+'33')
   orb(x.start,s*.075,'white');orb(p,s*.075,col);c.restore()
@@ -774,10 +776,6 @@ function duelUI(){
    defense?'Drag to inspect your fleet · Tap Attack view to return':soloTip
  if(!duel)return
  $('ammo').innerHTML=remaining(duel.fleet)+' <small>YOU</small> '+remaining(ships)+' <small>CPU</small>'
- if(busy()||defense){
-   $('history').hidden=true
-   $('tip').hidden=false
- }
  if(review<0){
    const last=duel.incoming.at(-1)
    const q=duel.rocket?.q||last?.q
@@ -834,7 +832,7 @@ function restoreRound(){
      Math.abs(dot(v,v)-1)<1e-6))return false
    if(!Array.isArray(targets)||targets.length>(duel?83:30)||!targets.every(validAim)||
       !validAim(data.aim)||!Number.isInteger(data.review)||data.review< -1||
-      data.review>=targets.length||typeof data.status!=='string')return false
+      typeof data.status!=='string')return false
 
    ships=fleet.map(ship=>ship.map(p=>({p,hit:false})))
    shots=[];end=flight=null
@@ -858,7 +856,7 @@ function restoreRound(){
    }
    X=view[0];Y=view[1];Z=view[2]
    hiddenTrails=!!data.hiddenTrails
-   review=data.review
+   review=data.review<boardShots().length&&!busy()?data.review:-1
    roundId=data.roundId||JSON.stringify(fleet)
    recorded=!!end&&data.recorded===true
    recordResult()
@@ -920,7 +918,7 @@ if(finishTime!==null){
 saveRound()
 }
 function tone(f,t){if(muted)return;let a=audioCtx,o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*.18,a.currentTime+t);g.gain.value=.16;g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+t)}
-function fire(){finishBoot();if(review>=0||busy()||finishTime!==null)return;if(duel?.defense)return switchBoard(false);if(end)return rematch();if(flight||clearLine(aim))return;review=-1;wake=null;flight={...trace(aim),q:aim,time:performance.now()};tone(850,.5);update('Rocket inbound')}
+function fire(){finishBoot();if(busy()||finishTime!==null)return;if(duel?.defense)return switchBoard(false);if(review>=0)return;if(end)return rematch();if(flight||clearLine(aim))return;review=-1;wake=null;flight={...trace(aim),q:aim,time:performance.now()};tone(850,.5);update('Rocket inbound')}
 function applyImpact(x,fleet){
  let msg=x.near?'Near miss · ship alongside trail':'Miss · corridor clear'
  if(x.cell){
@@ -1008,7 +1006,7 @@ if(bootStart!==null){
    if(!opacity)return requestAnimationFrame(frame)
  }
 }
-const defense=duel?.defense,paths=defense?duel.incoming:shots
+const defense=duel?.defense,paths=boardShots()
 for(let front of [false,true]){
 for(let a=0;a<3;a++){
 let k=(Z[a]<0?-1:1)*(front?1:-1),q={a,k,u:0,v:0},at=(u,v)=>coords(a,k*2.5,u,v)
@@ -1026,7 +1024,8 @@ if(!defense&&!busy()&&review<0&&hover&&hover.a===a&&hover.k===k&&!end)path(quad(
 c.restore()
 }
 if(!front){
-for(let x of paths)drawShot(x)
+if(review>=0)drawShot(paths[review])
+else for(const x of paths)drawShot(x)
 for(const ship of defense?duel.fleet:ships)drawWreck(ship)
 if(defense){
  for(const [i,ship] of duel.fleet.entries()){
@@ -1104,7 +1103,7 @@ function show(restart){
  try{saved=sessionRounds.has(duelKey)||!!localStorage.getItem(duelKey)}catch{}
  $('resumeCPU').hidden=!restart||!!duel||!saved
  $('again').textContent='Restart solo · replace save'
- $('info').innerHTML=restart?'<h2>Game modes</h2><p>Challenge the computer with your own fleet. Take turns until one fleet is destroyed. Your solo game saves separately.</p>':'<h2>How to play</h2><p>Solo gives you 30 rockets to destroy all 9 hull sections. In Play vs computer, you shoot first and alternate turns until one fleet is destroyed. After the computer fires, drag to inspect its shot. Tap Attack view when you’re ready. The cube button switches between boards. Each ship lies in a straight line along one axis. Ships can touch, even end to end, but never share a cell.</p><p>Your round saves automatically in this browser. New Game replaces it.</p><p>Choose New Game → Play vs computer to place your fleet. Pick a ship, depth and direction, then tap its first cell. Depth 1 is the front. Your layout stays separate from solo play.</p><p>Drag the cube to see any of its six faces. Tap a square to aim, then press Fire. The dotted line shows the flight path.</p><p>Use the eye to toggle trails. Review shots isolates one path at a time. Rotate to inspect it, then tap Done or aim again.</p><p><strong>Blue trail</strong> · No intact hull in or directly beside this line.</p><p style="color:#ffbe58">Amber trail · At least one intact section was one square sideways from this line when you fired.</p><p style="color:#ff8665">Red hit · The rocket stopped here. A faint outline connects hits on a destroyed ship. Fire again to shoot through the wreckage, or try neighboring squares.</p>';$('again').hidden=!restart||!!duel;$('again').style.display=restart&&!duel?'inline-flex':'none';modal.showModal()}
+ $('info').innerHTML=restart?'<h2>Game modes</h2><p>Challenge the computer with your own fleet. Take turns until one fleet is destroyed. Your solo game saves separately.</p>':'<h2>How to play</h2><p>Solo gives you 30 rockets to destroy all 9 hull sections. In Play vs computer, you shoot first and alternate turns until one fleet is destroyed. After the computer fires, drag to inspect its shot. Tap Attack view when you’re ready. The cube button switches between boards. Each ship lies in a straight line along one axis. Ships can touch, even end to end, but never share a cell.</p><p>Your round saves automatically in this browser. New Game replaces it.</p><p>Choose New Game → Play vs computer to place your fleet. Pick a ship, depth and direction, then tap its first cell. Depth 1 is the front. Your layout stays separate from solo play.</p><p>Drag the cube to see any of its six faces. Tap a square to aim, then press Fire. The dotted line shows the flight path.</p><p>Use the eye to toggle trails. Review shots isolates one path at a time. On defense, it shows the computer’s shots. Use the arrows to step through them and drag to rotate. Tap Done to stay on defense or Attack view to return.</p><p><strong>Blue trail</strong> · No intact hull in or directly beside this line.</p><p style="color:#ffbe58">Amber trail · At least one intact section was one square sideways from this line when you fired.</p><p style="color:#ff8665">Red hit · The rocket stopped here. A faint outline connects hits on a destroyed ship. Fire again to shoot through the wreckage, or try neighboring squares.</p>';$('again').hidden=!restart||!!duel;$('again').style.display=restart&&!duel?'inline-flex':'none';modal.showModal()}
 $('help').onclick=()=>show(false);$('reset').onclick=()=>show(true);$('closeBtn').onclick=()=>modal.close();$('again').onclick=()=>{modal.close();fresh()}
 $('solo').onclick=()=>{modal.close();openMode(false)}
 $('resumeCPU').onclick=()=>{modal.close();openMode(true)}
