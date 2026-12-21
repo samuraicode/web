@@ -34,10 +34,23 @@ footer{bottom:2.5vh;gap:10px}
 #replay:hover{background:#ffca78}
 @media(prefers-reduced-motion:no-preference){#victory[open]{animation:arrive .28s ease-out}@keyframes arrive{from{opacity:0;transform:translateY(12px)}}}
 @media(max-height:500px){#victory{padding:12px}#victory svg{display:none}#victory p,#victory dl{margin-bottom:8px}#victory dl{padding:8px 0}}
+.brand{display:flex;align-items:center;gap:20px}
+.home{pointer-events:auto;display:flex;align-items:center;gap:5px;color:#b5d2eb;text-decoration:none;font-size:13px;min-height:40px}
+.home svg{width:15px;height:15px}
+.home:hover,.home:focus-visible{color:#70faff;text-decoration:underline}
+@media(max-width:650px){
+ .brand{flex-direction:column;align-items:flex-start;gap:0;padding-top:6px}
+ .home{font-size:12px;min-height:26px}
+}
+@media(max-width:355px){header{padding:0 6px}header nav{gap:3px}b{letter-spacing:1px}}
 </style>
 <canvas id="sky"></canvas><canvas id="game"></canvas>
 <main>
-<header><svg class="logo" viewBox="0 0 48 38"><path d="M0 2l19 7 5 16 5-16 19-7-24 35zM19 3l5-3 5 3-5 13z"/></svg><b>VEILSTRIKE</b>
+<header><svg class="logo" viewBox="0 0 48 38"><path d="M0 2l19 7 5 16 5-16 19-7-24 35zM19 3l5-3 5 3-5 13z"/></svg>
+<div class="brand">
+  <b>VEILSTRIKE</b>
+  <a class="home" href="https://samuraicode.com/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>SamuraiCode</a>
+</div>
 <nav><button id="trails"><svg viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="slash" d="M3 3L21 21"/></svg><span id="trlabel"></span></button><button id="sound" aria-label="Toggle sound"></button><button id="help" title="How to play" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 116 0c0 3-3 2-3 5m0 3h.01"/></svg><span>How to play</span></button><button id="reset" title="New game" aria-label="New game"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 118 10 8 8 0 01-7-4M4 4v6h6"/></svg><span>New game</span></button></nav></header>
 <aside><label>HOSTILE FLEET</label><div id="fleet"></div></aside>
 <article><label>ROCKETS</label><div id="ammo"></div><div id="bars"></div></article>
