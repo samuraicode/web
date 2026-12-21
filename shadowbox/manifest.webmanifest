@@ -1,0 +1,17 @@
+{
+  "id": "/shadowbox/",
+  "name": "Shadowbox",
+  "short_name": "Shadowbox",
+  "description": "Rotate a block sculpture to match its shadow in 11 puzzles. In the final three, match two shadows at once.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#13232d",
+  "theme_color": "#13232d",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
