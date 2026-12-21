@@ -1,6 +1,13 @@
 <!doctype html>
 <meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Veilstrike</title>
+<meta name="theme-color" content="#040817">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Veilstrike">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#040817;color:white;font:14px Arial,sans-serif;user-select:none;overflow:hidden}canvas,main{position:absolute;inset:0;width:100%;height:100%}#game{touch-action:none;cursor:grab}main{pointer-events:none}button{pointer-events:auto;background:#09182fce;border:1px solid #749bc550;color:#dcf6ff;height:42px;border-radius:9px;font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0 13px}button:hover{background:#203958}button:active{transform:scale(.97)}svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 header,nav,section,footer,.row{display:flex;align-items:center;gap:9px}header{padding:0 4vw;height:80px;border-bottom:1px solid #88caff21;background:#04091777}b{font-size:21px;letter-spacing:4px;font-style:italic;font-weight:1000}header svg:first-child.logo{width:42px;height:36px;fill:#70faff;stroke:none}nav{margin-left:auto}small,label,#ammo,#target{font: bold 11px monospace;letter-spacing:1.8px;color:#9ab7cf}aside,article{position:absolute;top:40%;left:4vw;width:168px}article{left:auto;right:4vw;width:137px}label{display:block;padding-bottom:13px;border-bottom:1px solid #769dbe55}.row{margin:18px 0;color:#dcecff;font-size:13px}.row svg{width:65px;height:24px;fill:#abe5ff;stroke:none}.row span{display:flex;gap:4px;margin-top:6px}i{background:#72eaff;display:inline-block;width:13px;height:4px;border-radius:1px}.dead{opacity:.42;text-decoration:line-through}#ammo{margin:12px 0;color:white;font-size:32px}#bars{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}#bars i{width:100%;height:12px}section,footer{position:absolute;left:50%;transform:translateX(-50%);flex-direction:column;text-align:center;width:100%}section{top:100px}#status{font-size:19px;letter-spacing:.3px}#target{color:#75f5ff}footer{bottom:4vh;gap:15px}footer nav{margin:auto;gap:7px}footer small{font:13px Arial;letter-spacing:.3px;color:#adc4da}#fire{height:54px;background:#ffac44;color:#201404;font-weight:900;letter-spacing:1.6px;border:none;padding:0 31px;margin:0 10px;box-shadow:0 0 32px #ff901634}#fire:hover{background:#ffca6f}#fire:disabled{background:#59667a;color:white;box-shadow:none}footer button{width:44px;padding:0;font-size:22px}footer #fire{width:auto;font-size:14px}dialog{background:#0a172d;color:#e0f3ff;border:1px solid #416584;border-radius:16px;padding:25px;width:min(400px,92vw);line-height:1.55}dialog::backdrop{background:#010618b8}h2{margin:0}strong{color:#7bf5ff}
@@ -135,6 +142,10 @@ footer button[data-turn] svg{width:27px;height:27px;stroke-width:2}
 @media(max-width:720px){#matchSetup{display:grid;gap:10px}#difficulty span{height:34px}}
 #modal button{margin:4px 0;width:100%}
 #modal h2{margin:0}
+#modal.modes #appInfo{display:none}
+#appInfo{border-top:1px solid #86dfff30;padding-block:12px}
+#offlineState{color:#83f4ff;display:block}
+#modal #installGuide{margin:6px 0 0;font-size:13px}
 #modal p{color:#c1d9ee}
 #modal.modes{background:radial-gradient(ellipse at top,#123854,#08162c 65%);border-color:#76faff66}
 #modal.modes #closeBtn{order:5}
@@ -219,7 +230,13 @@ footer button[data-turn] svg{width:27px;height:27px;stroke-width:2}
 <dl><div><dt>Shots</dt><dd id="used"></dd></div><div><dt>Accuracy</dt><dd id="accuracy"></dd></div><div><dt id="reportLabel">Rockets left</dt><dd id="leftover"></dd></div></dl>
 <button id="replay">PLAY AGAIN</button><button id="inspectWin" autofocus>Inspect battlefield</button>
 </dialog>
-<dialog id="modal"><div id="info"></div><button id="closeBtn">Resume</button> <button id="again">New game</button>
+<dialog id="modal"><div id="info"></div>
+<div id="appInfo">
+  <strong id="offlineState" role="status">Preparing offline play…</strong>
+  <button id="installApp" hidden>Install Veilstrike</button>
+  <p id="installGuide">On iPhone, open in Safari and choose Share → Add to Home Screen → Open as Web App. On Android, choose Install app or Add to Home screen in the browser menu.</p>
+</div>
+<button id="closeBtn">Resume</button> <button id="again">New game</button>
 <button id="chooseCPU">Play vs computer</button>
 <button id="resumeCPU">Resume vs computer</button>
 <button id="solo">Back to solo</button></dialog>
@@ -1277,3 +1294,53 @@ openMode(resumeDuel)
 initDock()
 requestAnimationFrame(frame)
 </script>
+<!-- Installation is optional. The game also works as a standalone HTML file. -->
+<script>
+const installButton=$('installApp'),offlineState=$('offlineState')
+const standalone=matchMedia('(display-mode: standalone)')
+let installPrompt
+function installHelp(){
+ const installed=standalone.matches||navigator.standalone
+ $('installGuide').hidden=!!installed||!!installPrompt
+ installButton.hidden=!!installed||!installPrompt
+}
+window.addEventListener('beforeinstallprompt',event=>{
+ installPrompt=event
+ installHelp()
+})
+installButton.onclick=async()=>{
+ if(!installPrompt)return
+ const prompt=installPrompt
+ installPrompt=null
+ installHelp()
+ await prompt.prompt()
+}
+window.addEventListener('appinstalled',()=>{installPrompt=null;installHelp()})
+standalone.addEventListener('change',installHelp)
+installHelp()
+
+if('serviceWorker' in navigator && ['https:','http:'].includes(location.protocol)){
+ const unavailable=()=>{offlineState.textContent='Offline play unavailable. Reopen online to try again.'}
+ navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(async registration=>{
+   const installing=registration.installing
+   installing?.addEventListener('statechange',()=>{
+     if(installing.state==='redundant'&&!registration.active)unavailable()
+   })
+   const ready=await navigator.serviceWorker.ready
+   const cached=await caches.match(new URL('index.html',registration.scope))
+   if(cached)offlineState.textContent='Ready for offline play'
+   else unavailable()
+   let lastCheck=Date.now()
+   function checkForUpdates(){
+     if(document.hidden||!navigator.onLine||Date.now()-lastCheck<60000)return
+     lastCheck=Date.now()
+     registration.update().catch(()=>{})
+     ready.active?.postMessage('refresh-game')
+   }
+   window.addEventListener('online',()=>{lastCheck=0;checkForUpdates()})
+   document.addEventListener('visibilitychange',checkForUpdates)
+   setInterval(checkForUpdates,60*60*1000)
+ }).catch(unavailable)
+}else offlineState.textContent='Open Veilstrike over HTTPS to enable offline play.'
+</script>
+<!-- veilstrike-end -->
